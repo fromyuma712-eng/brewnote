@@ -46,8 +46,11 @@ D.RECIPES.forEach(r => { const p = r.pours; const sorted = p.every((x, i) => i =
   t.ok(p.every(x => !x.v || x.v === 'c' || x.v === 'o') && (r.method !== 'switch' || p.every(x => x.v)), `レシピ ${r.id}: バルブ表記`); t.ok(/^https:\/\//.test(r.src.url), `レシピ ${r.id}: 出典 URL`); });
 D.TIPS.forEach((x, i) => t.ok(x.t && x.b && /^https:\/\//.test(x.s.u), `Tips ${i + 1}: 本文と出典`));
 // 配布物
+// 配布用の brewnote.zip は手元で作る成果物で、リポジトリには含めない。在る時だけ検査する(CI では省略)。
+if (fs.existsSync(R('brewnote.zip'))) {
 const z = sh(`cd ${R('')} && unzip -tq brewnote.zip`); t.ok(z.ok && /No errors/.test(z.out), 'zip の整合性');
 const list = sh(`cd ${R('')} && unzip -Z1 brewnote.zip`).out; t.ok(/public\/index\.html/.test(list) && /deploy\.sh/.test(list) && /deploy\.ps1/.test(list) && /deploy\.bat/.test(list) && !/node_modules|\.git\//.test(list), 'zip の内容(必要ファイルあり・不要物なし)');
 const secrets = sh(`cd ${R('')} && unzip -p brewnote.zip | grep -aEc "vcp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{12,}|ghp_[A-Za-z0-9]{20,}"`); t.ok(secrets.out.trim() === '0' || !secrets.ok, 'zip に秘密情報(トークン等)が含まれない');
+} else { t.note('brewnote.zip が無いため、zip の検査は省略(配布物を作った時だけ検査する)'); }
 t.note('デプロイ(Vercel)と実機の確認は、この検査の対象外');
 const res = t.report(); process.exit(res.fail ? 1 : 0);
