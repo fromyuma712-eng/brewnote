@@ -1,0 +1,69 @@
+/* =====================================================================
+   レイアウト: 画面の骨組み・ヘッダー・下部ナビ・浮かぶ記録ボタン・シート・通知
+   ===================================================================== */
+.app{display:flex;flex-direction:column;max-width:760px;margin:0 auto;min-height:100vh}
+
+/* ヘッダー */
+.top{order:-2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:20px 6px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{margin:0;font-size:22px;font-weight:500;letter-spacing:.02em}
+.brand svg{width:24px;height:24px;color:var(--accent);flex:none}
+.top-r{display:flex;align-items:center;gap:8px}
+/* 同期の表示は、注意が必要なときだけ出す */
+.sync{display:none;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);border:1px solid var(--rule);background:var(--surface);padding:3px 10px;border-radius:999px;white-space:nowrap;min-width:0}
+.sync[data-s="error"],.sync[data-s="slow"],.sync[data-s="mem"]{display:inline-flex}
+.sync i{width:8px;height:8px;border-radius:2px;background:var(--bad);display:inline-block;flex:none}
+.sync[data-s="slow"] i{background:var(--warn);transform:rotate(45deg)}
+#sync-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gear,.iconbtn{background:var(--surface);border:1px solid var(--rule);border-radius:50%;width:44px;height:44px;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.gear svg,.iconbtn svg{width:20px;height:20px}
+.gear:hover,.gear.on,.iconbtn:hover{color:var(--accent);border-color:var(--accent)}
+.iconbtn{background:transparent;border-color:transparent}
+.topbar{display:flex;align-items:center;gap:6px;margin:14px 0 10px 0}
+.topbar .iconbtn{margin-left:-10px}
+.topbar h2{font-size:22px}
+
+/* 下部ナビ(狭い画面) */
+.nav{order:-1;position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--rule);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;color:var(--ink-2);font-size:11px;letter-spacing:.03em}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current="page"]{color:var(--accent);font-weight:500}
+main{flex:1;padding-block:6px calc(150px + env(safe-area-inset-bottom,0px))}
+.app[data-view="form"] .nav,.app[data-view="form"] .fab,.app[data-view="set"] .fab{display:none}
+.app[data-view="form"] main{padding-bottom:24px}
+/* フォーム中は見た目だけ隠し、見出し(h1)は読み上げ用に残す */
+.app[data-view="form"] .top{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}
+
+/* 浮かぶ「新しく記録」ボタン */
+.fab{position:fixed;z-index:19;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(var(--nav-h,70px) + 16px);height:52px;padding:0 22px;border:0;border-radius:26px;
+  background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;box-shadow:var(--shadow-fab)}
+.fab svg{width:18px;height:18px}
+
+/* 広い画面: ナビを上に */
+@media (min-width:820px){
+  .nav{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;display:flex;gap:6px;border:0;border-bottom:1px solid var(--rule);background:var(--paper);padding:0}
+  .nav button{flex-direction:row;gap:8px;font-size:14px;padding:10px 16px;min-height:48px}
+  main{padding-bottom:80px}
+  .fab{bottom:28px}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .nav button{flex-direction:row;gap:6px;min-height:44px}.nav button svg{width:18px;height:18px}
+  main{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 通知 */
+.banner{margin-block:10px 4px;padding:12px 14px;background:var(--accent-soft);color:var(--accent-deep);border-radius:var(--r-m);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h,70px) + 84px);z-index:40;background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:var(--r-m);font-size:14px;max-width:90vw}
+.app[data-view="form"]~.toast{bottom:96px}
+@media (min-width:820px){.toast{bottom:28px}}
+
+/* 下から出るシート */
+.sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg{position:absolute;inset:0;background:rgba(20,26,28,.45)}
+.sheet-body{position:relative;background:var(--surface);width:100%;max-width:680px;max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0;box-shadow:var(--shadow-sheet);
+  padding:26px max(20px,env(safe-area-inset-right,0px)) max(28px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.sheet-body::before{content:"";position:absolute;top:10px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule)}
+@media (min-width:700px){.sheet{align-items:center}.sheet-body{border-radius:24px;padding:30px 28px 28px;max-height:88vh;max-height:88dvh}}
+.sheet-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.sheet-head h2{font-size:20px}

@@ -1,0 +1,1769 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F3F4F2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BrewNote">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<title>BrewNote</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* =====================================================================
+   デザイントークン(北欧風)
+   雪色の地・青緑 1 色・細い線・丸い角。値はここだけで決める。
+   ===================================================================== */
+:root{
+  /* 面 */
+  --paper:#F3F4F2;      /* 画面の地(雪) */
+  --surface:#FFFFFF;    /* カード・入力欄 */
+  --seg-bg:#E9ECEA;     /* 切り替えの地 */
+  /* 文字 */
+  --ink:#1F2528;        /* 本文(炭) */
+  --ink-2:#566066;      /* 補足(灰) */
+  /* 線 */
+  --rule:#E1E4E2;       /* 仕切り(装飾) */
+  --field:#7E898E;      /* 入力欄・副次ボタンの枠(地の上で 3:1 以上) */
+  /* 色 */
+  --accent:#2F6B7E;     /* 峡湾の青緑(主要操作・選択) */
+  --accent-ink:#FFFFFF;
+  --accent-soft:#E3EEF1;
+  --accent-deep:#1F4B5A;
+  --brew:#7A5238;       /* 珈琲(湯量の可視化・円環) */
+  --star:#946600;
+  /* 状態(形でも区別する) */
+  --ok:#2C6246;   --ok-soft:#E6F1EA;
+  --warn:#7A5410; --warn-soft:#F6EDD9;
+  --bad:#8F3534;  --bad-soft:#F6E3E2;
+  /* 風味カテゴリのチップ */
+  --chip-s:30%; --chip-bg-l:92%; --chip-ink-l:26%;
+  /* 形・影・動き */
+  --r-s:12px; --r-m:16px; --r-l:22px;
+  --shadow-fab:0 6px 18px rgba(31,37,40,.18);
+  --shadow-sheet:0 -12px 40px rgba(31,37,40,.18);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  /* 書体: 英数字は Jost、日本語は Zen Kaku Gothic New */
+  --font-body:"Jost","Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  --font-display:var(--font-body);
+  --font-data:var(--font-body);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#14181A; --surface:#1C2124; --seg-bg:#242B2F;
+    --ink:#E9EDEE; --ink-2:#A3AEB3; --rule:#2A3236; --field:#6F7B81;
+    --accent:#7FB6C8; --accent-ink:#0E2A33; --accent-soft:#1F3A44; --accent-deep:#BFE0EA;
+    --brew:#C9946A; --star:#E0B25A;
+    --ok:#7FC49A; --ok-soft:#1E3328; --warn:#E0B25A; --warn-soft:#3A2F17; --bad:#E58B88; --bad-soft:#3B2220;
+    --chip-s:22%; --chip-bg-l:22%; --chip-ink-l:86%;
+    --shadow-fab:0 6px 18px rgba(0,0,0,.5); --shadow-sheet:0 -12px 40px rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#14181A; --surface:#1C2124; --seg-bg:#242B2F;
+  --ink:#E9EDEE; --ink-2:#A3AEB3; --rule:#2A3236; --field:#6F7B81;
+  --accent:#7FB6C8; --accent-ink:#0E2A33; --accent-soft:#1F3A44; --accent-deep:#BFE0EA;
+  --brew:#C9946A; --star:#E0B25A;
+  --ok:#7FC49A; --ok-soft:#1E3328; --warn:#E0B25A; --warn-soft:#3A2F17; --bad:#E58B88; --bad-soft:#3B2220;
+  --chip-s:22%; --chip-bg-l:22%; --chip-ink-l:86%;
+  --shadow-fab:0 6px 18px rgba(0,0,0,.5); --shadow-sheet:0 -12px 40px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+/* =====================================================================
+   基本: リセット・文字・見出し・フォーカス
+   ===================================================================== */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.7;margin:0;
+  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.35;font-weight:500}
+h2{font-size:24px}
+h3{font-size:16px}
+.mono{font-variant-numeric:tabular-nums}
+.lede{color:var(--ink-2);font-size:13px;margin:0 0 12px}
+.hint{font-size:12px;color:var(--ink-2);margin:4px 0 0}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.empty{padding:32px 0;color:var(--ink-2);text-align:center}
+.empty p{margin:6px 0}
+.stack{display:grid;gap:14px}
+.check{display:flex;gap:10px;align-items:center;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+/* =====================================================================
+   レイアウト: 画面の骨組み・ヘッダー・下部ナビ・浮かぶ記録ボタン・シート・通知
+   ===================================================================== */
+.app{display:flex;flex-direction:column;max-width:760px;margin:0 auto;min-height:100vh}
+
+/* ヘッダー */
+.top{order:-2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:20px 6px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand h1{margin:0;font-size:22px;font-weight:500;letter-spacing:.02em}
+.brand svg{width:24px;height:24px;color:var(--accent);flex:none}
+.top-r{display:flex;align-items:center;gap:8px}
+/* 同期の表示は、注意が必要なときだけ出す */
+.sync{display:none;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);border:1px solid var(--rule);background:var(--surface);padding:3px 10px;border-radius:999px;white-space:nowrap;min-width:0}
+.sync[data-s="error"],.sync[data-s="slow"],.sync[data-s="mem"]{display:inline-flex}
+.sync i{width:8px;height:8px;border-radius:2px;background:var(--bad);display:inline-block;flex:none}
+.sync[data-s="slow"] i{background:var(--warn);transform:rotate(45deg)}
+#sync-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gear,.iconbtn{background:var(--surface);border:1px solid var(--rule);border-radius:50%;width:44px;height:44px;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.gear svg,.iconbtn svg{width:20px;height:20px}
+.gear:hover,.gear.on,.iconbtn:hover{color:var(--accent);border-color:var(--accent)}
+.iconbtn{background:transparent;border-color:transparent}
+.topbar{display:flex;align-items:center;gap:6px;margin:14px 0 10px 0}
+.topbar .iconbtn{margin-left:-10px}
+.topbar h2{font-size:22px}
+
+/* 下部ナビ(狭い画面) */
+.nav{order:-1;position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--rule);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;color:var(--ink-2);font-size:11px;letter-spacing:.03em}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current="page"]{color:var(--accent);font-weight:500}
+main{flex:1;padding-block:6px calc(150px + env(safe-area-inset-bottom,0px))}
+.app[data-view="form"] .nav,.app[data-view="form"] .fab,.app[data-view="set"] .fab{display:none}
+.app[data-view="form"] main{padding-bottom:24px}
+/* フォーム中は見た目だけ隠し、見出し(h1)は読み上げ用に残す */
+.app[data-view="form"] .top{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}
+
+/* 浮かぶ「新しく記録」ボタン */
+.fab{position:fixed;z-index:19;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(var(--nav-h,70px) + 16px);height:52px;padding:0 22px;border:0;border-radius:26px;
+  background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;box-shadow:var(--shadow-fab)}
+.fab svg{width:18px;height:18px}
+
+/* 広い画面: ナビを上に */
+@media (min-width:820px){
+  .nav{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;display:flex;gap:6px;border:0;border-bottom:1px solid var(--rule);background:var(--paper);padding:0}
+  .nav button{flex-direction:row;gap:8px;font-size:14px;padding:10px 16px;min-height:48px}
+  main{padding-bottom:80px}
+  .fab{bottom:28px}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .nav button{flex-direction:row;gap:6px;min-height:44px}.nav button svg{width:18px;height:18px}
+  main{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 通知 */
+.banner{margin-block:10px 4px;padding:12px 14px;background:var(--accent-soft);color:var(--accent-deep);border-radius:var(--r-m);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h,70px) + 84px);z-index:40;background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:var(--r-m);font-size:14px;max-width:90vw}
+.app[data-view="form"]~.toast{bottom:96px}
+@media (min-width:820px){.toast{bottom:28px}}
+
+/* 下から出るシート */
+.sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg{position:absolute;inset:0;background:rgba(20,26,28,.45)}
+.sheet-body{position:relative;background:var(--surface);width:100%;max-width:680px;max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0;box-shadow:var(--shadow-sheet);
+  padding:26px max(20px,env(safe-area-inset-right,0px)) max(28px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.sheet-body::before{content:"";position:absolute;top:10px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule)}
+@media (min-width:700px){.sheet{align-items:center}.sheet-body{border-radius:24px;padding:30px 28px 28px;max-height:88vh;max-height:88dvh}}
+.sheet-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}
+.sheet-head h2{font-size:20px}
+/* =====================================================================
+   部品: ボタン・入力欄・切り替え・チップ・バッジ・折りたたみ・表・グラフ
+   ===================================================================== */
+
+/* ボタン */
+.btn{border:1px solid var(--field);background:transparent;padding:10px 18px;border-radius:14px;font-weight:500;min-height:46px;transition:transform .12s,background .2s,filter .2s}
+.btn:hover{background:var(--accent-soft)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.lg{width:100%;min-height:52px;border-radius:16px;font-size:16px}
+.btn.sm{padding:6px 14px;min-height:40px;font-size:14px;border-radius:12px}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.danger.armed{background:var(--bad);color:var(--paper)}
+.btn.ghost{border-color:var(--rule)}
+.btn-l{display:inline-flex;align-items:center;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btns a,.src,.cat-item .btns a{display:inline-flex;align-items:center;min-height:40px;padding-inline:4px}
+
+/* 入力欄 */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.lbl{font-size:12px;color:var(--ink-2);letter-spacing:.03em}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],input[type=search],select,textarea{
+  width:100%;min-width:0;background:var(--surface);border:1px solid var(--field);border-radius:var(--r-s);padding:10px 12px;font-size:16px}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],input[type=search],select{height:48px}
+input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block}
+select{-webkit-appearance:none;appearance:none;padding-right:38px;background-repeat:no-repeat;background-position:right 14px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%237E898E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
+textarea{min-height:84px;resize:vertical;line-height:1.6}
+::placeholder{color:var(--ink-2);opacity:.75}
+.grid{display:grid;gap:14px 12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:start}
+.grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.g56{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+input[type=datetime-local]{font-size:15px;padding-inline:10px}
+.unit{position:relative}
+.unit input{padding-right:3.2em}
+.unit i{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--ink-2);pointer-events:none}
+.inline{display:flex;gap:8px;align-items:center}
+.inline>:first-child{flex:1;min-width:0}
+.search-row{display:flex;gap:8px}
+.search-row input{flex:1}
+.favbtn{flex:none;width:48px;border:1px solid var(--field);background:var(--surface);border-radius:var(--r-s);font-size:20px;color:var(--ink-2);transition:transform .25s cubic-bezier(.3,1.6,.5,1),color .2s,background .2s}
+.favbtn[aria-pressed="true"]{color:var(--star);background:var(--accent-soft);border-color:var(--accent)}
+.star{color:var(--star);margin-left:6px;font-size:14px}
+
+/* 切り替え(セグメント) */
+.seg{display:flex;width:100%;gap:4px;padding:4px;border-radius:14px;background:var(--seg-bg)}
+.seg button{flex:1 1 auto;border:0;background:transparent;color:var(--ink-2);padding:8px 10px;min-height:42px;border-radius:11px;font-size:14px;white-space:nowrap;transition:background .25s,color .25s}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 1px 3px rgba(20,26,28,.12)}
+.seg.scroll{overflow-x:auto}
+
+/* チップ(風味・比率・絞り込み) */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding:2px 20px 6px;scrollbar-width:none}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chips.scroll>*{flex:none}
+.chip{--h:200;display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 11px;border-radius:999px;border:0;
+  background:hsl(var(--h) var(--chip-s) var(--chip-bg-l));color:hsl(var(--h) 40% var(--chip-ink-l));line-height:1.6}
+button.chip{cursor:pointer;min-height:38px;padding:2px 14px;font-size:14px}
+button.chip.on{background:hsl(var(--h) 45% 34%);color:#fff}
+.cat{--h:200;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--field);background:transparent;border-radius:999px;padding:6px 14px;font-size:14px;min-height:42px}
+.cat::before{content:"";width:9px;height:9px;border-radius:50%;background:hsl(var(--h) 45% 52%)}
+.cat.on{background:hsl(var(--h) var(--chip-s) var(--chip-bg-l));border-color:hsl(var(--h) 40% 50%)}
+.cat b{font-size:11px;background:var(--ink);color:var(--paper);border-radius:9px;padding:0 6px;font-weight:500}
+.grp{margin-top:12px}
+.grp-t{font-size:12px;color:var(--ink-2);margin-bottom:6px}
+
+/* 評価 1〜9 */
+.rate{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.rate button{border:1px solid var(--field);background:var(--surface);border-radius:var(--r-s);min-height:46px;font-size:16px;transition:transform .15s,background .2s,color .2s}
+.rate button:active{transform:scale(.92)}
+.rate button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
+@media (max-width:360px){.rate{grid-template-columns:repeat(5,1fr)}}
+
+/* バッジ(形でも区別する) */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-deep)}
+.badge::before{content:"";width:7px;height:7px;background:currentColor;display:inline-block}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.ok::before{border-radius:50%}
+.badge.low{background:var(--warn-soft);color:var(--warn)}.badge.low::before{clip-path:polygon(50% 100%,0 0,100% 0)}
+.badge.high{background:var(--bad-soft);color:var(--bad)}.badge.high::before{clip-path:polygon(50% 0,0 100%,100% 0)}
+.badge.na::before{background:transparent;border:1px solid currentColor;border-radius:50%}
+
+/* 折りたたみ(フォームの任意項目・設定) */
+.opts{margin-top:4px}
+.opt{border-top:1px solid var(--rule)}
+.opts .opt:last-child{border-bottom:1px solid var(--rule)}
+.opt>summary{list-style:none;cursor:pointer;min-height:54px;display:flex;align-items:center;gap:10px;font-weight:500}
+.opt>summary::-webkit-details-marker{display:none}
+.opt>summary::after{content:"＋";color:var(--accent);font-weight:300;font-size:20px;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.opt[open]>summary::after{transform:rotate(135deg)}
+.sum-s{margin-left:auto;font-size:13px;color:var(--ink-2);font-weight:400}
+.opt>:not(summary){margin-bottom:16px}
+.acc{border-bottom:1px solid var(--rule)}
+.acc:last-child{border-bottom:0}
+.acc>button{width:100%;text-align:left;background:none;border:0;padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:500;min-height:52px}
+.acc>button::after{content:"＋";color:var(--accent);font-weight:300;font-size:20px;transition:transform .3s cubic-bezier(.3,1.4,.5,1);flex:none}
+.acc.open>button::after{transform:rotate(135deg)}
+.acc .pnl{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.acc.open .pnl{grid-template-rows:1fr}
+.acc .pnl>div{overflow:hidden}
+.acc .pnl p{margin:0 0 4px;color:var(--ink-2);font-size:14px}
+.acc .pnl .src{display:flex;margin:4px 0 14px;font-size:12px}
+
+/* 区画(カード) */
+.sec{background:var(--surface);border:1px solid var(--rule);border-radius:20px;padding:18px;margin-top:14px}
+.sec>h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:.06em}
+.sec>h3 small{font-weight:400;font-size:12px}
+.sheet-body .sec{background:none;border:0;border-top:1px solid var(--rule);border-radius:0;padding:16px 0 0;margin-top:16px}
+
+/* 一覧の定義・表 */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:14px;margin:0}
+.kv dt{color:var(--ink-2);font-size:12px;padding-top:3px}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.tw{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th{font-weight:500;text-align:left;font-size:12px;color:var(--ink-2);padding:6px 10px 8px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+table.t td{padding:10px 10px 10px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+table.t tr:last-child td{border-bottom:0}
+table.t th.r,table.t td.r{text-align:right}
+.std-list{font-size:13px;margin:0;padding-left:1.2em;color:var(--ink-2)}
+.std-list li{margin-block:6px}
+.std-list b{color:var(--ink);font-weight:500}
+.gl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:14px}
+.gl dt{font-weight:500;white-space:nowrap}
+.gl dd{margin:0;color:var(--ink-2)}
+@media (max-width:520px){.gl{grid-template-columns:1fr}.gl dt{margin-top:8px}}
+
+/* グラフ */
+.chart{width:100%;position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--ink-2);font-family:var(--font-data);font-size:11px}
+.chart .ax{stroke:var(--field);stroke-width:1}
+.chart .gr{stroke:var(--rule);stroke-width:1}
+.chart .gc{fill:var(--ok);fill-opacity:.12;stroke:var(--ok);stroke-width:1.5}
+.chart .ln{stroke:var(--field);stroke-width:1;stroke-dasharray:4 4;fill:none}
+.chart .pt{stroke:var(--surface);stroke-width:1.5}
+.chart .pt.hi{fill:var(--ok)}.chart .pt.mid{fill:var(--warn)}.chart .pt.lo{fill:var(--bad)}.chart .pt.un{fill:var(--surface);stroke:var(--ink-2);stroke-width:1.5}
+.chart .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.chart .dot{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
+.chart .vc{fill:var(--accent);fill-opacity:.12}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink-2);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+/* =====================================================================
+   画面: ホーム(履歴)・記録フォーム・豆・ガイド・分析
+   ===================================================================== */
+
+/* ホーム: 前回のカード */
+.hero{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-l);padding:22px 20px 20px;display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hero-top>div:first-child{min-width:0}
+.hero-name{font-size:18px;font-weight:500;line-height:1.45;margin-top:6px;overflow-wrap:anywhere}
+.hero-score{font-weight:300;font-size:46px;line-height:1;color:var(--accent);flex:none}
+.hero-recipe{font-size:15px;font-variant-numeric:tabular-nums}
+.hero-badges{display:flex;gap:8px;flex-wrap:wrap}
+.hero.empty-hero{align-items:flex-start;gap:10px}
+.hero.empty-hero p{margin:0;color:var(--ink-2);font-size:14px}
+
+/* ホーム: 一覧 */
+.list-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:24px 4px 10px}
+.list-head h2{font-size:14px;color:var(--ink-2);font-weight:500;white-space:nowrap;flex:none}
+.list-head .sum{justify-content:flex-end;text-align:right}
+.sum{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.sum b{color:var(--ink);font-weight:500}
+.find{display:grid;gap:10px;margin-bottom:12px}
+.filt{border:0}
+.filt>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 4px;color:var(--ink-2);font-size:13px}
+.filt>summary::-webkit-details-marker{display:none}
+.filt>summary::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .25s}
+.filt[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.filt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.filt-grid select{font-size:14px;padding-inline:10px 30px;background-position:right 10px center}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:14px 16px;width:100%;text-align:left;margin-bottom:10px;
+  background:var(--surface);border:1px solid var(--rule);border-radius:18px;color:inherit}
+.row:hover{border-color:var(--field)}
+.row .d{font-size:12px;color:var(--ink-2);line-height:1.35;text-align:center}
+.row .d b{display:block;font-size:20px;color:var(--ink);font-weight:500}
+.row .t{font-weight:500;overflow-wrap:anywhere}
+.row .t small{font-weight:400;color:var(--ink-2);margin-left:6px;font-size:12px}
+.row .rc{font-size:13px;color:var(--ink-2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.row .rt{grid-row:1/3;grid-column:3;text-align:right;font-size:30px;line-height:1;font-weight:300;color:var(--accent)}
+.row .rt small{display:block;font-size:10px;color:var(--ink-2);margin-top:4px;letter-spacing:.06em;font-weight:400}
+.row .meta{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+
+/* 記録フォーム */
+#f{display:grid;gap:18px;padding-bottom:6px}
+.ratio-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:-8px;color:var(--ink-2);font-size:14px}
+#f .grid.g2 .unit input{height:56px;font-size:22px;font-weight:400}
+.actions{display:flex;gap:10px;position:sticky;bottom:var(--nav-h,0px);z-index:5;background:var(--paper);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);margin-top:4px}
+.actions .btn{min-height:52px;border-radius:16px;font-size:16px}
+.actions .btn.pri{flex:1}
+
+/* タイマーと注湯の可視化 */
+.timer{display:grid;gap:14px;padding:2px 0 0}
+.clock{font-size:46px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.viz-wrap{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center}
+.viz-wrap svg{width:104px;height:auto;display:block}
+.viz-r{display:grid;gap:10px;min-width:0}
+.steps{list-style:none;margin:0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}
+.steps li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.plan{font-size:13px;padding:8px 12px;background:var(--accent-soft);color:var(--accent-deep);border-radius:var(--r-s)}
+.plan.now{background:var(--accent);color:var(--accent-ink)}
+.vtag{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;margin-left:6px;background:var(--seg-bg);color:var(--ink-2)}
+.vtag.c{background:var(--accent-soft);color:var(--accent-deep)}
+.diag:not(:empty){margin-top:14px}
+.diag table{width:100%;border-collapse:collapse;font-size:13px}
+.diag th{font-weight:400;text-align:left;color:var(--ink-2);padding:6px 6px 6px 0}
+.diag td{padding:6px 0;vertical-align:top}
+.diag td.std{color:var(--ink-2);font-size:11px}
+.diag td.st-ok{color:var(--ok)}.diag td.st-low{color:var(--warn)}.diag td.st-high{color:var(--bad)}
+.diag .adv{font-size:13px;margin:10px 0 0;color:var(--ink-2)}
+.big-ratio{font-size:30px;font-weight:300;line-height:1.2;color:var(--accent);white-space:nowrap}
+.big-ratio small{font-size:12px;color:var(--ink-2);margin-left:6px;font-weight:400}
+
+/* 豆 */
+.subnav{margin:6px 0 14px}
+.bean{padding:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;margin-bottom:12px;background:var(--surface);border:1px solid var(--rule);border-radius:20px;color:inherit}
+.bean:hover{border-color:var(--field)}
+.bean .t{font-weight:500;font-size:16px;overflow-wrap:anywhere}
+.bean .s{font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.bean .r{text-align:right;font-size:13px;color:var(--ink-2);grid-row:1/3;grid-column:2;line-height:1.4}
+.bean .r b{display:block;font-size:22px;font-weight:300;color:var(--accent)}
+.bar{height:6px;background:var(--rule);margin-top:8px;border-radius:3px;overflow:hidden;position:relative}
+.bar>i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px}
+.ring{position:relative;width:64px;height:64px;flex:none}
+.ring svg{width:64px;height:64px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .bg{stroke:var(--rule)}
+.ring .fg{stroke:var(--brew);stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:var(--o)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:400}
+.ring b small{font-size:9px;color:var(--ink-2);display:block;text-align:center;line-height:1}
+.cat-item{padding:18px;margin-bottom:12px;background:var(--surface);border:1px solid var(--rule);border-radius:20px}
+.cat-item .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.cat-item .t{font-weight:500;overflow-wrap:anywhere}
+.cat-item .mk{font-size:12px;color:var(--ink-2)}
+.cat-item .pr{text-align:right;white-space:nowrap;font-size:18px;font-weight:300;color:var(--accent)}
+.cat-item .pr small{display:block;font-size:12px;color:var(--ink-2);font-weight:400}
+.cat-item .d{font-size:13px;color:var(--ink-2);margin:6px 0 10px;overflow-wrap:anywhere}
+.kind{display:inline-block;font-size:11px;padding:0 8px;border-radius:999px;margin-left:8px;font-weight:400;background:var(--seg-bg);color:var(--ink-2)}
+.kind.pw{background:var(--warn-soft);color:var(--warn)}
+
+/* ガイド */
+.rcp{padding:18px;margin-bottom:12px;background:var(--surface);border:1px solid var(--rule);border-radius:20px}
+.rcp h3{font-size:17px}
+.rcp .spec{font-size:13px;color:var(--ink-2);margin:6px 0 10px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rcp p{margin:8px 0}
+.rcp .src{font-size:12px}
+.rcp .btns .src{flex:1 1 100%}
+.dres{background:var(--accent-soft);color:var(--accent-deep);border-radius:var(--r-m);padding:14px 16px;margin-top:14px}
+.dres ul{margin:8px 0 0;padding-left:1.2em}
+.calc-out{font-size:16px;margin-top:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+
+/* 分析 */
+.hm{display:block;aspect-ratio:1;border-radius:3px;background:var(--seg-bg)}
+.hm.none{background:transparent}
+.hm.l1{background:color-mix(in srgb,var(--accent) 30%,var(--seg-bg))}
+.hm.l2{background:color-mix(in srgb,var(--accent) 55%,var(--seg-bg))}
+.hm.l3{background:color-mix(in srgb,var(--accent) 80%,var(--seg-bg))}
+.hm.l4{background:var(--accent)}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px}
+
+.view>h2{margin-block:16px 12px}
+.row-reset{background:none;border:0;padding:0;margin:0;text-align:left;width:100%;color:inherit}
+/* =====================================================================
+   動き: 短く静かに(0.2〜0.5 秒)。設定で動きを減らしている場合は止める。
+   ===================================================================== */
+.steam{stroke-dasharray:5 4;animation:steam 2.6s linear infinite}
+@keyframes steam{from{stroke-dashoffset:0;opacity:.4}50%{opacity:1}to{stroke-dashoffset:-18;opacity:.4}}
+
+/* 画面の切り替えと一覧の段階表示 */
+.view.enter{animation:vin .38s var(--ease) both}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view.enter .row,.view.enter .bean,.view.enter .cat-item,.view.enter .rcp,.view.enter .hero{animation:rin .5s var(--ease) both;animation-delay:calc(min(var(--i,0),10)*45ms)}
+@keyframes rin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* シート・通知 */
+.sheet-bg{animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet-body{animation:sheet .32s cubic-bezier(.2,.9,.3,1.05) both}
+@keyframes sheet{from{transform:translateY(36px);opacity:.3}to{transform:none;opacity:1}}
+.toast{animation:toast .28s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes toast{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* 選択のはずみ */
+.rate button.on,button.chip.on{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.88)}60%{transform:scale(1.08)}to{transform:scale(1)}}
+
+/* 残量バー・円環・グラフ */
+.bar>i{transform-origin:left;animation:grow .8s var(--ease) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.ring .fg{animation:ring 1s var(--ease) both}
+@keyframes ring{from{stroke-dashoffset:var(--c)}}
+.chart .line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s .1s cubic-bezier(.4,.1,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.chart .dot,.chart .pt{transform-box:fill-box;transform-origin:center;animation:ppop .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}
+@keyframes ppop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.chart .gc{transform-box:fill-box;transform-origin:center;animation:gcin .6s ease both}
+@keyframes gcin{from{opacity:0;transform:scale(.85)}}
+.chart .vc{animation:fade .8s .3s both}
+.hm{animation:ppop .35s both;animation-delay:var(--d,0ms)}
+.hm.none{animation:none}
+
+/* 注湯の可視化 */
+#viz-ball{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#viz-ball.open{transform:translateY(8px)}
+#viz-st{animation:flow .5s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-11}}
+.plan.now{animation:blink .45s ease 3}
+@keyframes blink{50%{transform:scale(1.03)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+
+</style>
+<div class="app" data-view="log">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h17v7a8 8 0 0 1-8 8h-1a8 8 0 0 1-8-8z"/><path d="M23 14h2.5a3 3 0 0 1 0 6H22"/><path class="steam" d="M12 4c-1.5 1.5 1.5 3 0 5M17 4c-1.5 1.5 1.5 3 0 5"/></svg>
+      <h1>BrewNote</h1>
+    </div>
+    <div class="top-r">
+      <span class="sync" id="sync" data-s="local" role="status"><i></i><span id="sync-t">端末内</span></span>
+      <button type="button" class="gear" data-tab="set" aria-label="設定とバックアップ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="nav" id="nav" aria-label="メイン">
+    <button type="button" data-tab="log" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>履歴</button>
+    <button type="button" data-tab="beans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="6.5" ry="9" transform="rotate(35 12 12)"/><path d="M8 8c3 1 2 4 4 4s1 3 4 4"/></svg>豆</button>
+    <button type="button" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20V4M4 20h16"/><circle cx="9" cy="14" r="1.4"/><circle cx="14" cy="9" r="1.4"/><circle cx="17" cy="13" r="1.4"/></svg>分析</button>
+    <button type="button" data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10M9 8h5"/></svg>ガイド</button>
+  </nav>
+
+  <button type="button" class="fab" id="fab" data-act="new-brew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="fab-t">新しく記録</span></button>
+
+  <main>
+    <div class="banner" id="demo" hidden>
+      <span><b>サンプル表示中</b> 操作を始めると消えます。</span>
+      <button type="button" class="btn sm pri" data-act="start-real">始める</button>
+    </div>
+
+    <!-- 履歴 -->
+    <section class="view" id="v-log">
+      <div class="banner" id="bk" hidden><span id="bk-t"></span><button type="button" class="btn sm pri" data-act="bk-now">JSON を書き出す</button></div>
+      <div id="hero"></div>
+      <div class="list-head" id="list-head"><h2>最近</h2><div class="sum" id="log-sum"></div></div>
+      <div class="find" id="find">
+        <div class="search-row"><input type="search" id="q" placeholder="豆・メモ・風味で検索" aria-label="検索"><button type="button" class="favbtn" id="ff" data-act="fav-filter" aria-pressed="false" aria-label="お気に入りだけ表示">★</button></div>
+        <details class="filt"><summary>絞り込みと並び替え</summary>
+          <div class="filt-grid">
+            <select id="fb" aria-label="豆で絞り込み"></select>
+            <select id="fm" aria-label="抽出法で絞り込み"></select>
+            <select id="fs" aria-label="並び順"><option value="new">新しい順</option><option value="old">古い順</option><option value="rate">評価順</option><option value="ey">抽出率順</option></select>
+          </div>
+        </details>
+      </div>
+      <div id="log-list"></div>
+    </section>
+
+    <!-- 記録フォーム -->
+    <section class="view" id="v-form" hidden>
+      <div class="topbar"><button type="button" class="iconbtn" data-act="form-cancel" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="form-title">新しい記録</h2></div>
+      <form id="f" autocomplete="off" novalidate>
+        <div class="field"><label for="f-bean">豆</label>
+          <div class="inline"><select id="f-bean"></select><button type="button" class="btn sm" data-act="bean-new-from-form">＋登録</button></div>
+        </div>
+        <div class="grid g56">
+          <div class="field"><label for="f-method">抽出法</label><select id="f-method"></select></div>
+          <div class="field"><label for="f-ts">日時</label><input type="datetime-local" id="f-ts"></div>
+        </div>
+        <div class="grid g2">
+          <div class="field"><label for="f-dose">粉量</label><div class="unit"><input type="number" id="f-dose" inputmode="decimal" step="0.1" min="0" max="1000"><i>g</i></div></div>
+          <div class="field"><label for="f-water">湯量</label><div class="unit"><input type="number" id="f-water" inputmode="decimal" step="1" min="0" max="20000"><i>g</i></div></div>
+          <div class="field"><label for="f-temp">湯温</label><div class="unit"><input type="number" id="f-temp" inputmode="decimal" step="0.5" min="0" max="100"><i>℃</i></div></div>
+          <div class="field"><label for="f-time">時間</label><div class="unit"><input type="text" id="f-time" class="mono" inputmode="numeric" placeholder="2:45"><i>分:秒</i></div></div>
+        </div>
+        <div class="ratio-row"><div class="chips" id="ratio-chips"></div><div class="mono" id="ratio-out"></div></div>
+        <div class="field"><label for="f-grind">挽き目</label><input type="text" id="f-grind" list="dl-grind" placeholder="例: C40 24クリック"></div>
+        <datalist id="dl-grind"></datalist>
+        <div class="field"><span class="lbl" id="rate-lbl">評価</span><div class="rate" id="rate" role="group" aria-labelledby="rate-lbl"></div></div>
+        <div class="field"><label for="f-notes">メモ</label><textarea id="f-notes" rows="3"></textarea></div>
+
+        <div class="opts">
+          <details class="opt" id="opt-timer"><summary>タイマーと工程</summary>
+            <div class="timer">
+              <div class="viz-wrap">
+                <svg id="viz" viewBox="0 0 140 176" role="img" aria-label="ドリッパーとサーバーの動き(目安)">
+                <defs>
+                  <clipPath id="vc-dr"><path d="M22 18H118L84 88H56Z"/></clipPath>
+                  <clipPath id="vc-sv"><path d="M30 122H110V162Q110 170 102 170H38Q30 170 30 162Z"/></clipPath>
+                </defs>
+                <rect id="viz-dw" x="0" y="88" width="140" height="0" fill="var(--brew)" opacity=".9" clip-path="url(#vc-dr)"/>
+                <path d="M22 18H118L84 88H56Z" fill="none" stroke="var(--ink-2)" stroke-width="2.2" stroke-linejoin="round"/>
+                <rect x="52" y="88" width="36" height="10" rx="2" fill="none" stroke="var(--ink-2)" stroke-width="2"/>
+                <g id="viz-ball"><circle cx="70" cy="86" r="5" fill="var(--ink)"/></g>
+                <line id="viz-st" x1="70" x2="70" y1="98" y2="168" stroke="var(--brew)" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 6" opacity="0"/>
+                <rect id="viz-sw" x="0" y="170" width="140" height="0" fill="var(--brew)" clip-path="url(#vc-sv)"/>
+                <path d="M30 122H110V162Q110 170 102 170H38Q30 170 30 162Z" fill="none" stroke="var(--ink-2)" stroke-width="2.2" stroke-linejoin="round"/>
+                <text id="viz-g" x="70" y="150" text-anchor="middle" font-family="var(--font-data)" font-size="12" fill="var(--ink)">0 g</text>
+              </svg>
+                <div class="viz-r">
+                  <div class="clock" id="clock" aria-live="off">0:00.0</div>
+                  <div class="seg" id="valve-row" role="group" aria-label="バルブ" hidden>
+                    <button type="button" data-act="valve" data-v="c" aria-pressed="true">閉 浸漬</button>
+                    <button type="button" data-act="valve" data-v="o" aria-pressed="false">開 ドリップ</button>
+                  </div>
+                  <div class="plan" id="plan-next" hidden></div>
+                </div>
+              </div>
+              <div class="btns">
+                <button type="button" class="btn pri" id="t-go" data-act="t-toggle">スタート</button>
+                <button type="button" class="btn" data-act="t-reset">リセット</button>
+              </div>
+              <div class="inline"><div class="unit"><input type="number" id="ps-w" inputmode="decimal" step="1" min="0" placeholder="注湯後の累計"><i>g</i></div><button type="button" class="btn sm" data-act="p-add">注湯を記録</button></div>
+              <ul class="steps" id="steps"></ul>
+            </div>
+          </details>
+          <details class="opt" id="opt-meas"><summary>測定と判定<span class="sum-s" id="meas-s"></span></summary>
+            <div class="grid g2">
+              <div class="field"><label for="f-tds">TDS</label><div class="unit"><input type="number" id="f-tds" inputmode="decimal" step="0.01" min="0" max="20"><i>%</i></div></div>
+              <div class="field"><label for="f-yield">抽出液量</label><div class="unit"><input type="number" id="f-yield" inputmode="decimal" step="1" min="0"><i>g</i></div></div>
+            </div>
+            <div class="diag" id="diag" aria-live="polite"></div>
+          </details>
+          <details class="opt"><summary>風味<span class="sum-s" id="tag-n"></span></summary>
+            <div class="chips" id="tag-cats"></div>
+            <div id="tag-panel"></div>
+            <div class="chips" id="tag-sel"></div>
+          </details>
+          <details class="opt"><summary>SCA カッピング<span class="sum-s" id="cup-s"></span></summary>
+            <p class="hint">均一性・クリーンカップ・甘さは 2 点 × 良好なカップ数。</p>
+            <div class="grid g2" id="cup-grid"></div>
+            <div class="grid g2" style="margin-top:12px">
+              <div class="field"><label for="c-taint">テイント ×2</label><select id="c-taint"></select></div>
+              <div class="field"><label for="c-fault">フォルト ×4</label><select id="c-fault"></select></div>
+            </div>
+            <div class="mono" id="cup-tot"></div>
+          </details>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn pri">保存</button>
+          <button type="button" class="btn" data-act="form-cancel">キャンセル</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="view" id="v-beans" hidden></section>
+    <section class="view" id="v-stats" hidden></section>
+    <section class="view" id="v-guide" hidden></section>
+    <section class="view" id="v-set" hidden></section>
+  </main>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-act="close"></div>
+  <div class="sheet-body" id="sheet-body" role="dialog" aria-modal="true" aria-label="詳細"></div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+'use strict';
+/* データ(src/data/*.json から生成) */
+const AS_OF="2026-11-04〜05";
+const MAKERS=["無印良品", "UCC", "小川珈琲", "AGF", "キーコーヒー", "ネスカフェ", "カルディ", "ドトール", "スターバックス", "タリーズ"];
+const CATALOG=[{"id":"muji-light","maker":"無印良品","name":"オリジナルブレンド ライトテイスト","type":"豆","g":200,"price":1090,"origin":"ブラジル、グアテマラ","roastText":"ライト","roast":85,"taste":"香り4 苦み2 酸味3 コク2(5段階)","url":"https://www.muji.com/jp/ja/store/cmdty/detail/4550583782030","note":"店舗の案内では ¥1,050 の記載もある","cups":null,"gPer":null},{"id":"muji-medium","maker":"無印良品","name":"オリジナルブレンド ミディアムテイスト","type":"豆","g":200,"price":1090,"origin":"ブラジル、エチオピア、グアテマラ","roastText":"ミディアム","roast":65,"taste":"香り5 苦み3 酸味3 コク3(5段階)","url":"https://www.muji.com/jp/ja/store/cmdty/detail/4550583782061","note":"公式ページに値上げの注記あり。店舗の案内では ¥1,050 の記載もある","cups":null,"gPer":null},{"id":"muji-dark","maker":"無印良品","name":"オリジナルブレンド ダークテイスト","type":"豆","g":200,"price":1090,"origin":"ブラジル、インドネシア","roastText":"深煎り","roast":35,"taste":"香り4 苦み4 酸味2 コク4(5段階)","url":"https://www.muji.com/jp/ja/store/cmdty/detail/4550583782092","note":"店舗の案内では ¥1,050 の記載もある","cups":null,"gPer":null},{"id":"ucc-special","maker":"UCC","name":"職人の珈琲 深いコクのスペシャルブレンド","type":"粉","g":280,"price":985,"origin":"ベトナム、ホンジュラス他","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/SHO1300002.html","note":"公式ストア価格。メーカー希望小売価格はオープン","cups":null,"gPer":null},{"id":"ucc-rich","maker":"UCC","name":"職人の珈琲 あまい香りのリッチブレンド","type":"粉","g":280,"price":985,"origin":"ブラジル、ベトナム","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/SHO1300003.html","note":"公式ストア価格","cups":null,"gPer":null},{"id":"ucc-mild","maker":"UCC","name":"職人の珈琲 まろやか味のマイルドブレンド","type":"粉","g":280,"price":985,"origin":"ベトナム、ブラジル","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/SHO1300004.html","note":"公式ストア価格","cups":null,"gPer":null},{"id":"ucc-classic","maker":"UCC","name":"職人の珈琲 ビターな味わいのクラシックブレンド","type":"粉","g":280,"price":985,"origin":"","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/","note":"公式ストアの一覧価格。産地の記載は未確認","cups":null,"gPer":null},{"id":"ogawa-premium","maker":"小川珈琲","name":"小川プレミアムブレンド","type":"豆","g":140,"price":1144,"origin":"ブラジル、メキシコ、コロンビア、エチオピア","roastText":"","roast":null,"taste":"香り3 苦味3 酸味3 コク3(◆の数)","url":"https://oc-shop.co.jp/products/r-ocpremium-b","note":"500g は ¥3,680","cups":null,"gPer":null},{"id":"ogawa-org-orig","maker":"小川珈琲","name":"有機珈琲 オリジナルブレンド","type":"豆","g":500,"price":3890,"origin":"ペルー、エチオピア、メキシコ、ホンジュラス、ウガンダ","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/products/rcb-original500","note":"有機JAS認証。140g は ¥1,209","cups":null,"gPer":null},{"id":"ogawa-org-gt","maker":"小川珈琲","name":"有機珈琲 グアテマラブレンド","type":"豆","g":140,"price":1306,"origin":"グアテマラ、ホンジュラス、エチオピア","roastText":"香ばしい苦味と濃厚な味わい(公式表記)","roast":null,"taste":"香り4 苦味4 酸味3 コク4(◆の数)","url":"https://oc-shop.co.jp/products/r-orgguatemala-b","note":"有機JAS・フェアトレード・バードフレンドリー認証","cups":null,"gPer":null},{"id":"ogawa-shop","maker":"小川珈琲","name":"コーヒーショップブレンド","type":"豆","g":140,"price":1144,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/regular-coffee-list","note":"一覧ページの価格。産地は未確認","cups":null,"gPer":null},{"id":"ogawa-bm","maker":"小川珈琲","name":"ブルーマウンテンブレンド","type":"豆","g":140,"price":1998,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/regular-coffee-list","note":"一覧ページの価格。産地は未確認","cups":null,"gPer":null},{"id":"ogawa-ft-mocha","maker":"小川珈琲","name":"有機珈琲 フェアトレード モカブレンド","type":"豆","g":140,"price":1209,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/regular-coffee-list","note":"一覧ページの価格。産地は未確認","cups":null,"gPer":null},{"id":"agf-special-bean","maker":"AGF","name":"ちょっと贅沢な珈琲店 レギュラー・コーヒー豆 スペシャル・ブレンド","type":"豆","g":250,"price":null,"origin":"ブラジル、ベトナム、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/63508","note":"通販限定。価格は公式ページに記載なし","cups":null,"gPer":null},{"id":"agf-special","maker":"AGF","name":"ちょっと贅沢な珈琲店 スペシャル・ブレンド","type":"粉","g":200,"price":null,"origin":"ブラジル、ベトナム、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/93625","note":"価格は公式ページに記載なし","cups":null,"gPer":null},{"id":"agf-mild","maker":"AGF","name":"ちょっと贅沢な珈琲店 マイルド・ブレンド","type":"粉","g":200,"price":null,"origin":"ブラジル、ベトナム、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/58825","note":"価格は公式ページに記載なし","cups":null,"gPer":null},{"id":"agf-setouchi","maker":"AGF","name":"ちょっと贅沢な珈琲店 瀬戸内まろやかブレンド","type":"粉","g":230,"price":null,"origin":"ブラジル、グアテマラ、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/24663","note":"価格は公式ページに記載なし","cups":null,"gPer":null},{"id":"agf-hokkaido","maker":"AGF","name":"ちょっと贅沢な珈琲店 北海道 薫る深煎りブレンド","type":"粉","g":200,"price":null,"origin":"ブラジル、タンザニア、他","roastText":"深煎り(商品名)","roast":35,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/19004","note":"価格は公式ページに記載なし","cups":null,"gPer":null},{"id":"key-gt-rich","maker":"キーコーヒー","name":"グランドテイスト コク深いリッチブレンド(粉)","type":"粉","g":240,"price":null,"origin":"ベトナム、ブラジル他","roastText":"深煎り(公式表記)","roast":35,"taste":"","url":"https://www.keycoffee.co.jp/products/regular/detail/87","note":"オープン価格。公式オンラインショップでは取り扱いなし","cups":null,"gPer":null},{"id":"kaldi-mild","maker":"カルディ","name":"マイルドカルディ","type":"豆","g":200,"price":1166,"origin":"ブラジル、コロンビア他","roastText":"中煎り","roast":55,"taste":"やわらかな甘み(公式表記)","url":"https://www.kaldi.co.jp/ec/pro/disp/1/4515996019050","note":"挽き方は購入時に選択。店頭価格は異なる場合がある","cups":null,"gPer":null},{"id":"doutor-premium-mild","maker":"ドトール","name":"プレミアム マイルドブレンド","type":"豆","g":200,"price":1380,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格","cups":null,"gPer":null},{"id":"doutor-costarica","maker":"ドトール","name":"コスタリカ","type":"豆","g":200,"price":1480,"origin":"コスタリカ","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格","cups":null,"gPer":null},{"id":"doutor-guatemala","maker":"ドトール","name":"グアテマラ","type":"豆","g":200,"price":1260,"origin":"グアテマラ","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格","cups":null,"gPer":null},{"id":"doutor-mocha","maker":"ドトール","name":"モカ","type":"豆","g":200,"price":1200,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格","cups":null,"gPer":null},{"id":"doutor-kili","maker":"ドトール","name":"キリマンジャロ","type":"豆","g":200,"price":1200,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格","cups":null,"gPer":null},{"id":"doutor-mandheling","maker":"ドトール","name":"マンデリン","type":"豆","g":200,"price":1290,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格","cups":null,"gPer":null},{"id":"sbux-house","maker":"スターバックス","name":"ハウス ブレンド","type":"豆","g":250,"price":1640,"origin":"ラテンアメリカ","roastText":"ミディアム ロースト","roast":55,"taste":"トフィーとココアのニュアンス(公式表記)","url":"https://menu.starbucks.co.jp/4524785492547","note":"水洗式。粉(中挽き)も同価格","cups":null,"gPer":null},{"id":"tullys-house","maker":"タリーズ","name":"ハウスブレンド","type":"豆","g":200,"price":1470,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.tullys.co.jp/company/pressrelease/2026/07/2026_kakakukt.html","note":"2026年8月5日改定後の価格(プレスリリース)","cups":null,"gPer":null},{"id":"tullys-espresso","maker":"タリーズ","name":"エスプレッソクラシコ","type":"豆","g":200,"price":1580,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.tullys.co.jp/company/pressrelease/2026/07/2026_kakakukt.html","note":"2026年8月5日改定後の価格","cups":null,"gPer":null},{"id":"tullys-brazil","maker":"タリーズ","name":"タリーズ ブラジル バウ","type":"豆","g":200,"price":1640,"origin":"ブラジル","roastText":"","roast":null,"taste":"","url":"https://www.tullys.co.jp/company/pressrelease/2026/07/2026_kakakukt.html","note":"2026年8月5日改定後の価格","cups":null,"gPer":null},{"id":"tullys-decaf","maker":"タリーズ","name":"デカフェ ブラジル IP農園","type":"豆","g":200,"price":1690,"origin":"ブラジル","roastText":"","roast":null,"taste":"","url":"https://www.tullys.co.jp/company/pressrelease/2026/07/2026_kakakukt.html","note":"2026年8月5日改定後の価格","cups":null,"gPer":null},{"id":"muji-drip-dark","maker":"無印良品","name":"オリジナルブレンド ダークテイスト ドリップ","type":"ドリップバッグ","g":70,"cups":7,"gPer":10,"price":790,"origin":"ブラジル、インドネシア","roastText":"深煎り","roast":35,"taste":"香り4 苦み4 酸味2 コク4(5段階)","url":"https://www.muji.com/jp/ja/store/cmdty/detail/4550583782115","note":"商品ページは ¥790(値上げの注記あり)。一覧ページでは ¥750 の記載もある"},{"id":"muji-drip-medium","maker":"無印良品","name":"オリジナルブレンド ミディアムテイスト ドリップ","type":"ドリップバッグ","g":70,"cups":7,"gPer":10,"price":750,"origin":"","roastText":"ミディアム","roast":65,"taste":"","url":"https://www.muji.com/jp/ja/store/cmdty/section/S300040203","note":"一覧ページの価格。ダークテイストの商品ページは ¥790(値上げの注記あり)"},{"id":"muji-drip-light","maker":"無印良品","name":"オリジナルブレンド ライトテイスト ドリップ","type":"ドリップバッグ","g":70,"cups":7,"gPer":10,"price":750,"origin":"","roastText":"ライト","roast":85,"taste":"","url":"https://www.muji.com/jp/ja/store/cmdty/section/S300040203","note":"一覧ページの価格。ダークテイストの商品ページは ¥790(値上げの注記あり)"},{"id":"muji-drip-decaf","maker":"無印良品","name":"オーガニックコーヒー カフェインレス ドリップ","type":"ドリップバッグ","g":70,"cups":7,"gPer":10,"price":790,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.muji.com/jp/ja/store/cmdty/section/S300040203","note":"一覧ページの価格"},{"id":"muji-drip-dark-single","maker":"無印良品","name":"オリジナルブレンド ダークテイスト ドリップ(個装販売)","type":"ドリップバッグ","g":10,"cups":1,"gPer":10,"price":120,"origin":"ブラジル、インドネシア","roastText":"深煎り","roast":35,"taste":"香り4 苦み4 酸味2 コク4(5段階)","url":"https://www.muji.com/jp/ja/store/cmdty/detail/4550583868420","note":"1袋だけの販売"},{"id":"ogawa-drip-premium","maker":"小川珈琲","name":"小川プレミアムブレンド ドリップコーヒー 7杯分","type":"ドリップバッグ","g":70,"cups":7,"gPer":10,"price":702,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/ogawacoffeeten-dripcoffee","note":"オンラインショップ価格。1杯 10g"},{"id":"ogawa-drip-shop","maker":"小川珈琲","name":"コーヒーショップブレンド ドリップコーヒー 7杯分","type":"ドリップバッグ","g":70,"cups":7,"gPer":10,"price":702,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/ogawacoffeeten-dripcoffee","note":"オンラインショップ価格。1杯 10g"},{"id":"ogawa-drip-bm","maker":"小川珈琲","name":"ブルーマウンテンブレンド ドリップコーヒー 5杯分","type":"ドリップバッグ","g":50,"cups":5,"gPer":10,"price":874,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/ogawacoffeeten-dripcoffee","note":"オンラインショップ価格。1杯 10g"},{"id":"ogawa-drip-org","maker":"小川珈琲","name":"有機珈琲 オリジナルブレンド ドリップコーヒー 6杯分","type":"ドリップバッグ","g":60,"cups":6,"gPer":10,"price":702,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/ogawacoffeeten-dripcoffee","note":"オンラインショップ価格。有機JAS認証"},{"id":"ogawa-drip-ftmocha","maker":"小川珈琲","name":"有機珈琲 フェアトレードモカブレンド ドリップコーヒー 6杯分","type":"ドリップバッグ","g":null,"cups":6,"gPer":null,"price":702,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/ogawacoffeeten-dripcoffee","note":"オンラインショップ価格。1杯の粉量は未確認"},{"id":"ogawa-drip-decaf","maker":"小川珈琲","name":"有機珈琲 カフェインレスモカ ドリップコーヒー 6杯分","type":"ドリップバッグ","g":null,"cups":6,"gPer":null,"price":842,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/ogawacoffeeten-dripcoffee","note":"オンラインショップ価格。1杯の粉量は未確認"},{"id":"ogawa-drip-premium50","maker":"小川珈琲","name":"小川プレミアムブレンド ドリップコーヒー 50杯分","type":"ドリップバッグ","g":500,"cups":50,"gPer":10,"price":4752,"origin":"","roastText":"","roast":null,"taste":"","url":"https://oc-shop.co.jp/collections/ogawacoffeeten-dripcoffee","note":"オンラインショップ価格"},{"id":"ucc-drip-special","maker":"UCC","name":"職人の珈琲 ワンドリップコーヒー 深いコクのスペシャルブレンド 16杯","type":"ドリップバッグ","g":112,"cups":16,"gPer":7,"price":749,"origin":"ベトナム、ホンジュラス他","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/SHO0700002.html","note":"公式ストア価格。メーカー希望小売価格はオープン"},{"id":"ucc-drip-rich","maker":"UCC","name":"職人の珈琲 ワンドリップコーヒー あまい香りのリッチブレンド 16杯","type":"ドリップバッグ","g":112,"cups":16,"gPer":7,"price":749,"origin":"ブラジル、ベトナム","roastText":"","roast":null,"taste":"","url":"https://www.ucc.co.jp/product/regular/drip/meister/meister-rich-blend-drip-16p.html","note":"公式ストア価格"},{"id":"ucc-drip-classic","maker":"UCC","name":"職人の珈琲 ワンドリップコーヒー ビターな味わいのクラシックブレンド 16杯","type":"ドリップバッグ","g":112,"cups":16,"gPer":7,"price":749,"origin":"ベトナム、ブラジル","roastText":"","roast":null,"taste":"","url":"https://www.ucc.co.jp/product/regular/drip/meister/meister-classic-blend-drip-16p.html","note":"公式ストア価格"},{"id":"ucc-drip-mild","maker":"UCC","name":"職人の珈琲 ワンドリップコーヒー まろやか味のマイルドブレンド 16杯","type":"ドリップバッグ","g":112,"cups":16,"gPer":7,"price":749,"origin":"","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/","note":"公式ストアの一覧価格"},{"id":"ucc-drip-special36","maker":"UCC","name":"職人の珈琲 ワンドリップコーヒー 深いコクのスペシャルブレンド 36杯","type":"ドリップバッグ","g":252,"cups":36,"gPer":7,"price":1547,"origin":"ベトナム、ホンジュラス他","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/","note":"公式ストアの一覧価格(箱タイプ)"},{"id":"ucc-inst-hojun","maker":"UCC","name":"職人の珈琲 芳醇な味わい 瓶 66g","type":"インスタント","g":66,"cups":null,"gPer":null,"price":691,"origin":"ブラジル、ベトナム","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/SHO0800002.html","note":"公式ストア価格。1杯の量は公式ページで未確認"},{"id":"ucc-inst-horonigai","maker":"UCC","name":"職人の珈琲 ほろ苦い味わい 瓶 66g","type":"インスタント","g":66,"cups":null,"gPer":null,"price":691,"origin":"","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/","note":"公式ストアの一覧価格。1杯の量は未確認"},{"id":"ucc-inst-milk","maker":"UCC","name":"職人の珈琲 ミルクと愉しむ インスタントコーヒー 袋 90g","type":"インスタント","g":90,"cups":null,"gPer":null,"price":700,"origin":"","roastText":"","roast":null,"taste":"","url":"https://store.ucc.co.jp/category/BRAND_3/","note":"公式ストアの一覧価格。1杯の量は未確認"},{"id":"agf-blendy","maker":"AGF","name":"ブレンディ インスタントコーヒー 袋 200g","type":"インスタント","g":200,"cups":100,"gPer":2,"price":null,"origin":"ベトナム、ブラジル、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/93076","note":"1杯 約2g(お湯または牛乳 140〜180ml)。価格は公式ページに記載なし"},{"id":"agf-maxim","maker":"AGF","name":"マキシム インスタントコーヒー 袋 60g","type":"インスタント","g":60,"cups":30,"gPer":2,"price":null,"origin":"ブラジル、ベトナム、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/41362","note":"1杯 2g。価格は公式ページに記載なし"},{"id":"agf-zeitaku-rich","maker":"AGF","name":"ちょっと贅沢な珈琲店 インスタント リッチ・ブレンド 袋 60g","type":"インスタント","g":60,"cups":30,"gPer":2,"price":null,"origin":"グアテマラ、ブラジル、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/66445","note":"1杯 2g。価格は公式ページに記載なし"},{"id":"agf-blendy-stick8","maker":"AGF","name":"ブレンディ スティックブラック 8本","type":"インスタント","g":16,"cups":8,"gPer":2,"price":null,"origin":"ベトナム、ブラジル、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/63703","note":"1本 2g。価格は公式ページに記載なし"},{"id":"agf-maxim-stick100","maker":"AGF","name":"マキシム スティック 100本","type":"インスタント","g":200,"cups":100,"gPer":2,"price":null,"origin":"ブラジル、ベトナム、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/44782","note":"通販限定。1本 2g。価格は公式ページに記載なし"},{"id":"agf-premium-drip14","maker":"AGF","name":"ちょっと贅沢な珈琲店 プレミアムドリップ 香り澄みわたるスペシャル・ブレンド 14袋","type":"ドリップバッグ","g":112,"cups":14,"gPer":8,"price":null,"origin":"コロンビア、タンザニア、他","roastText":"","roast":null,"taste":"","url":"https://agf.ajinomoto.co.jp/product/detail/95906","note":"アラビカ豆100%。価格は公式ページに記載なし"},{"id":"nescafe-gold80","maker":"ネスカフェ","name":"ゴールドブレンド 瓶 80g","type":"インスタント","g":80,"cups":40,"gPer":2,"price":1317,"origin":"","roastText":"","roast":null,"taste":"","url":"https://nescafe.nestle.jp/coffees/goldblend","note":"価格は通販サイト(フォレストウェイ)の参考価格。公式は価格非掲載。1杯 約2g","ref":true},{"id":"nescafe-gold120","maker":"ネスカフェ","name":"ゴールドブレンド 瓶 120g","type":"インスタント","g":120,"cups":60,"gPer":2,"price":1453,"origin":"","roastText":"","roast":null,"taste":"","url":"https://nescafe.nestle.jp/coffees/goldblend","note":"価格は通販サイト(カウネット)の参考価格。公式は価格非掲載。1杯 約2g","ref":true},{"id":"nescafe-gold-kokufukame120","maker":"ネスカフェ","name":"ゴールドブレンド コク深め 瓶 120g","type":"インスタント","g":120,"cups":60,"gPer":2,"price":1711,"origin":"","roastText":"","roast":null,"taste":"","url":"https://nescafe.nestle.jp/coffees/goldblend-kokufukame","note":"価格は通販サイト(フォレストウェイ)の参考価格。公式は価格非掲載。1杯 約2g","ref":true},{"id":"key-dripon-special5","maker":"キーコーヒー","name":"KEY DOORS+ ドリップ オン スペシャルブレンド 5杯分","type":"ドリップバッグ","g":40,"cups":5,"gPer":8,"price":462,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.keycoffee.co.jp/shop/c/cdripon/","note":"公式ショップ価格(税込)。1杯 8g"},{"id":"key-dripon-special10","maker":"キーコーヒー","name":"KEY DOORS+ ドリップ オン スペシャルブレンド 10杯分","type":"ドリップバッグ","g":null,"cups":10,"gPer":null,"price":753,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.keycoffee.co.jp/shop/c/cdripon/","note":"公式ショップ価格(税込)"},{"id":"key-dripon-dark10","maker":"キーコーヒー","name":"KEY DOORS+ ドリップ オン スペシャルブレンド 深煎り 10杯分","type":"ドリップバッグ","g":null,"cups":10,"gPer":null,"price":753,"origin":"","roastText":"深煎り","roast":35,"taste":"","url":"https://www.keycoffee.co.jp/shop/c/cdripon/","note":"公式ショップ価格(税込)"},{"id":"key-dripon-mocha10","maker":"キーコーヒー","name":"KEY DOORS+ ドリップ オン モカブレンド 10杯分","type":"ドリップバッグ","g":null,"cups":10,"gPer":null,"price":753,"origin":"エチオピア モカ(公式表記)","roastText":"","roast":null,"taste":"","url":"https://www.keycoffee.co.jp/shop/c/cdripon/","note":"公式ショップ価格(税込)"},{"id":"key-dripon-torajablend5","maker":"キーコーヒー","name":"ドリップ オン トラジャブレンド 5杯分","type":"ドリップバッグ","g":40,"cups":5,"gPer":8,"price":581,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.keycoffee.co.jp/shop/c/cdripon/","note":"公式ショップ価格(税込)。1杯 8g"},{"id":"key-dripon-toarco5","maker":"キーコーヒー","name":"ドリップ オン トアルコ トラジャ 5杯分","type":"ドリップバッグ","g":null,"cups":5,"gPer":null,"price":645,"origin":"インドネシア(トアルコ トラジャ)","roastText":"","roast":null,"taste":"","url":"https://www.keycoffee.co.jp/shop/c/cdripon/","note":"公式ショップ価格(税込)"},{"id":"key-gt-dripbag","maker":"キーコーヒー","name":"ドリップバッグ グランドテイスト コク深いリッチブレンド 15袋","type":"ドリップバッグ","g":90,"cups":15,"gPer":6,"price":null,"origin":"ベトナム、ブラジル他","roastText":"","roast":null,"taste":"","url":"https://www.keycoffee.co.jp/products/drip/","note":"オープン価格。通販サイト(アスクル)では ¥784(15袋)の例"},{"id":"sbux-origami-tokyo","maker":"スターバックス","name":"オリガミ パーソナル ドリップ コーヒー TOKYO ロースト 6袋","type":"ドリップバッグ","g":54,"cups":6,"gPer":9,"price":870,"origin":"スマトラ、ラテンアメリカ","roastText":"","roast":null,"taste":"","url":"https://menu.starbucks.co.jp/4524785541290","note":"公式オンライン価格。1袋 9g"},{"id":"sbux-origami-verona","maker":"スターバックス","name":"オリガミ パーソナル ドリップ コーヒー カフェ ベロナ 6袋","type":"ドリップバッグ","g":54,"cups":6,"gPer":9,"price":870,"origin":"マルチリージョン","roastText":"ダーク ロースト","roast":35,"taste":"ダークココアとカラメルシュガーの風味(公式表記)","url":"https://menu.starbucks.co.jp/4524785528864","note":"公式オンライン価格。1袋 9g"},{"id":"kaldi-drip-mild10","maker":"カルディ","name":"カフェカルディドリップ マイルドカルディ 10p","type":"ドリップバッグ","g":null,"cups":10,"gPer":null,"price":646,"origin":"","roastText":"中煎り","roast":55,"taste":"","url":"https://www.kaldi.co.jp/ec/Facet?inputKeywordFacet=%E3%83%89%E3%83%AA%E3%83%83%E3%83%97%E3%82%B3%E3%83%BC%E3%83%92%E3%83%BC","note":"オンラインストア価格。通販モールでは ¥844 の記載もある"},{"id":"kaldi-drip-mocha10","maker":"カルディ","name":"カフェカルディドリップ モカブレンド 10p","type":"ドリップバッグ","g":null,"cups":10,"gPer":null,"price":896,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.kaldi.co.jp/ec/Facet?inputKeywordFacet=%E3%83%89%E3%83%AA%E3%83%83%E3%83%97%E3%82%B3%E3%83%BC%E3%83%92%E3%83%BC","note":"オンラインストア価格"},{"id":"kaldi-drip-italian10","maker":"カルディ","name":"カフェカルディドリップ イタリアンロースト 10p","type":"ドリップバッグ","g":null,"cups":10,"gPer":null,"price":799,"origin":"","roastText":"イタリアンロースト","roast":25,"taste":"","url":"https://www.kaldi.co.jp/ec/Facet?inputKeywordFacet=%E3%83%89%E3%83%AA%E3%83%83%E3%83%97%E3%82%B3%E3%83%BC%E3%83%92%E3%83%BC","note":"オンラインストア価格"},{"id":"tullys-zips-house","maker":"タリーズ","name":"タリーズジップス シングルサーブ ハウスブレンド 1P","type":"ドリップバッグ","g":15,"cups":1,"gPer":15,"price":200,"origin":"","roastText":"","roast":null,"taste":"","url":"https://www.tullys.co.jp/company/pressrelease/2026/07/2026_kakakukt.html","note":"2026年8月5日改定後の価格(プレスリリース)。1袋 15g はアスクルの記載"},{"id":"doutor-mild500","maker":"ドトール","name":"マイルドブレンド コーヒー","type":"豆","g":500,"cups":null,"gPer":null,"price":2781,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格"},{"id":"doutor-hawaii-kona","maker":"ドトール","name":"ハワイコナブレンド コーヒー","type":"豆","g":200,"cups":null,"gPer":null,"price":3380,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格"},{"id":"doutor-golden-mocha500","maker":"ドトール","name":"ゴールデンモカブレンド コーヒー","type":"豆","g":500,"cups":null,"gPer":null,"price":2850,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格"},{"id":"doutor-royal-crystal500","maker":"ドトール","name":"ロイヤルクリスタルブレンド コーヒー","type":"豆","g":500,"cups":null,"gPer":null,"price":3230,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格"},{"id":"doutor-cafe-european","maker":"ドトール","name":"カフェヨーロピアン コーヒー","type":"豆","g":200,"cups":null,"gPer":null,"price":1130,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格"},{"id":"doutor-blue-mountain","maker":"ドトール","name":"ブルーマウンテンブレンド コーヒー","type":"豆","g":200,"cups":null,"gPer":null,"price":3380,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格"},{"id":"doutor-decaf","maker":"ドトール","name":"カフェインレス","type":"豆","g":200,"cups":null,"gPer":null,"price":1420,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=7","note":"オンラインショップ価格"},{"id":"doutor-kona-powder90","maker":"ドトール","name":"ハワイコナブレンド(粉)","type":"粉","g":90,"cups":null,"gPer":null,"price":1530,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/","note":"オンラインショップ価格(トップページの表示)"},{"id":"doutor-mild-powder400","maker":"ドトール","name":"マイルドブレンド コーヒー(粉) 40g×10袋","type":"粉","g":400,"cups":null,"gPer":null,"price":2390,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/","note":"オンラインショップ価格(トップページの表示)。40g の小袋が 10 袋"},{"id":"doutor-dripcafe-mild40","maker":"ドトール","name":"マイルドブレンド(ドリップカフェ) 40袋","type":"ドリップバッグ","g":null,"cups":40,"gPer":null,"price":3551,"origin":"","roastText":"ハイロースト(中深煎)","roast":45,"taste":"バランス(公式表記)","url":"https://onlineshop.doutor.co.jp/products/detail/33","note":"オンラインショップ限定の大容量。新設計で粉量を増量(1 杯の量は未確認)"},{"id":"doutor-dripcafe-golden-mocha40","maker":"ドトール","name":"ゴールデンモカブレンド(ドリップカフェ) 40袋","type":"ドリップバッグ","g":null,"cups":40,"gPer":null,"price":3740,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=8","note":"オンラインショップ価格"},{"id":"doutor-dripcafe-royal-crystal40","maker":"ドトール","name":"ロイヤルクリスタルブレンド(ドリップカフェ) 40袋","type":"ドリップバッグ","g":null,"cups":40,"gPer":null,"price":3980,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=8","note":"オンラインショップ価格"},{"id":"doutor-dripcafe-kona40","maker":"ドトール","name":"ハワイコナブレンド(ドリップカフェ) 40袋","type":"ドリップバッグ","g":null,"cups":40,"gPer":null,"price":6590,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=8","note":"オンラインショップ価格"},{"id":"doutor-dripcafe-bm40","maker":"ドトール","name":"ブルーマウンテンブレンド(ドリップカフェ) 40袋","type":"ドリップバッグ","g":null,"cups":40,"gPer":null,"price":6540,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=8","note":"オンラインショップ価格"},{"id":"doutor-dripcafe-assort40","maker":"ドトール","name":"ドリップカフェ 4つの味わいセット 40パック","type":"ドリップバッグ","g":null,"cups":40,"gPer":null,"price":4470,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=8","note":"オンラインショップ価格(4 種の詰め合わせ)"},{"id":"doutor-dripcafe-trial9","maker":"ドトール","name":"ドリップカフェ 5種(9袋)お試しセット","type":"ドリップバッグ","g":null,"cups":9,"gPer":null,"price":1360,"origin":"","roastText":"","roast":null,"taste":"","url":"https://onlineshop.doutor.co.jp/products/list?category_id=8","note":"オンラインショップ価格。送料込み(他の商品は送料別)"},{"id":"doutor-w-drip-original50","maker":"ドトール","name":"ドリップコーヒー オリジナルブレンド 50P","type":"ドリップバッグ","g":500,"cups":50,"gPer":10,"price":null,"origin":"ブラジル、コロンビア、他","roastText":"","roast":null,"taste":"","url":"https://www.doutor.co.jp/business/wholesale/products/drip/2111.html","note":"業務用(卸)の商品ページ。価格の記載なし。出来上がり量の目安 160 ml"},{"id":"doutor-w-dripPack-dark100","maker":"ドトール","name":"ドリップパック 深煎りブレンド 100P","type":"ドリップバッグ","g":700,"cups":100,"gPer":7,"price":null,"origin":"ブラジル、コロンビア、他","roastText":"直火焙煎の深煎り","roast":35,"taste":"","url":"https://www.doutor.co.jp/business/wholesale/products/drip/2118.html","note":"業務用(卸)の商品ページ。価格の記載なし。出来上がり量の目安 140 ml"},{"id":"doutor-w-inst70","maker":"ドトール","name":"インスタントコーヒー 香り芳ばしおいしい一杯 70g","type":"インスタント","g":70,"cups":35,"gPer":2,"price":null,"origin":"ブラジル","roastText":"","roast":null,"taste":"","url":"https://www.doutor.co.jp/business/wholesale/products/instant/3204.html","note":"業務用(卸)の商品ページ。価格の記載なし。1杯 約2g(140 ml)"},{"id":"doutor-w-inst110","maker":"ドトール","name":"インスタントコーヒー 香り芳ばしおいしい一杯 110g","type":"インスタント","g":110,"cups":55,"gPer":2,"price":null,"origin":"ブラジル","roastText":"","roast":null,"taste":"","url":"https://www.doutor.co.jp/business/wholesale/products/instant/3204.html","note":"業務用(卸)の商品ページ。価格の記載なし。55 杯分"},{"id":"doutor-w-inst180","maker":"ドトール","name":"インスタントコーヒー 香り芳ばしおいしい一杯 180g","type":"インスタント","g":180,"cups":90,"gPer":2,"price":null,"origin":"ブラジル","roastText":"","roast":null,"taste":"","url":"https://www.doutor.co.jp/business/wholesale/products/instant/3204.html","note":"業務用(卸)の商品ページ。価格の記載なし。1杯 約2g"},{"id":"tullys-french-roast","maker":"タリーズ","name":"フレンチロースト","type":"豆","g":200,"cups":null,"gPer":null,"price":1470,"origin":"グァテマラ、タンザニア","roastText":"最も深くローストされたコーヒー(公式表記)","roast":25,"taste":"リッチでスモーキーな香り(公式表記)","url":"https://www.tullys.co.jp/menu/beans/blend/french_roast.html","note":"公式ページの税込価格"},{"id":"tullys-mocha-java","maker":"タリーズ","name":"モカジャバ","type":"豆","g":200,"cups":null,"gPer":null,"price":1580,"origin":"インドネシア、エチオピア","roastText":"","roast":null,"taste":"エチオピアモカの華やかなアロマとワイニーな口あたり(公式表記)","url":"https://www.tullys.co.jp/menu/beans/blend/mocha_java.html","note":"公式ページの税込価格"},{"id":"tullys-piccolo","maker":"タリーズ","name":"ピッコロバンビーノ","type":"豆","g":200,"cups":null,"gPer":null,"price":1470,"origin":"グァテマラ、パプアニューギニア 他","roastText":"","roast":null,"taste":"すっきりマイルド。後味にキャラメルの香ばしさ(公式表記)","url":"https://www.tullys.co.jp/menu/beans/blend/piccolo_bambino.html","note":"公式ページの税込価格"},{"id":"tullys-crescent-moon","maker":"タリーズ","name":"クレセントムーン","type":"豆","g":200,"cups":null,"gPer":null,"price":1680,"origin":"コロンビア、ペルー","roastText":"深めの焙煎(公式表記)","roast":35,"taste":"ダークチョコレートのような濃厚さ(公式表記)","url":"https://www.tullys.co.jp/menu/beans/blend/26cresent_moon.html","note":"季節限定ブレンド。公式ページの税込価格"},{"id":"tullys-iced-blend","maker":"タリーズ","name":"アイスコーヒーブレンド","type":"豆","g":200,"cups":null,"gPer":null,"price":1280,"origin":"ブラジル、グァテマラ、他","roastText":"","roast":null,"taste":"","url":"https://www.tullys.co.jp/menu/beans/blend/iced_coffee_blend25.html","note":"公式ページの税込価格"},{"id":"tullys-anniversary","maker":"タリーズ","name":"タリーズアニバーサリーブレンド","type":"豆","g":200,"cups":null,"gPer":null,"price":1680,"origin":"ブラジル、タンザニア、ペルー、インドネシア","roastText":"","roast":null,"taste":"フルーティで心地よい酸味。カラメルやチョコレートのような余韻(公式表記)","url":"https://www.tullys.co.jp/menu/beans/blend/26_anniversary_blend.html","note":"公式ページの税込価格"},{"id":"tullys-kibo-natural","maker":"タリーズ","name":"キリマンジャロ KIBO タリメ ナチュラル","type":"豆","g":200,"cups":null,"gPer":null,"price":1490,"origin":"タンザニア","roastText":"","roast":null,"taste":"ラズベリーやピーチのような風味。明るい酸味(公式表記)","url":"https://www.tullys.co.jp/menu/beans/varietal/kj_kibo25_natural.html","note":"公式ページの税込価格"},{"id":"tullys-kibo-sw","maker":"タリーズ","name":"キリマンジャロ KIBO タリメ スイートウォッシュド","type":"豆","g":200,"cups":null,"gPer":null,"price":1640,"origin":"タンザニア マラ州 タリメ","roastText":"","roast":null,"taste":"シトラスや紅茶を感じさせる華やかな香り(公式表記)","url":"https://www.tullys.co.jp/menu/beans/varietal/kilimanjaro_kibosw.html","note":"公式ページの税込価格"},{"id":"tullys-la-minita","maker":"タリーズ","name":"コスタリカ ラ ミニータ ウェットミル スイートウォッシュド","type":"豆","g":200,"cups":null,"gPer":null,"price":1640,"origin":"コスタリカ タラス ロス サントス","roastText":"","roast":null,"taste":"フローラルなアロマ。クリーンで飲みやすい(公式表記)","url":"https://www.tullys.co.jp/menu/beans/varietal/costarica_laminita.html","note":"公式ページの税込価格"},{"id":"tullys-ethiopia-uraga","maker":"タリーズ","name":"エチオピアモカ G1 ウラガ ナチュラル","type":"豆","g":200,"cups":null,"gPer":null,"price":1580,"origin":"エチオピア ウラガ地区","roastText":"","roast":null,"taste":"ラズベリーやピーチのような爽やかさ(公式表記)","url":"https://www.tullys.co.jp/menu/beans/varietal/ethiopia_uraga.html","note":"公式ページの税込価格"},{"id":"tullys-erandique","maker":"タリーズ","name":"ホンジュラス 森のエランディケ","type":"豆","g":150,"cups":null,"gPer":null,"price":1680,"origin":"ホンジュラス レンピラ県","roastText":"","roast":null,"taste":"シトラスのような爽やかなフレーバー(公式表記)","url":"https://www.tullys.co.jp/menu/beans/varietal/26honduras_erandique.html","note":"150g。公式ページの税込価格"},{"id":"tullys-zips-house8","maker":"タリーズ","name":"タリーズジップス シングルサーブ ハウスブレンド 8袋","type":"ドリップバッグ","g":120,"cups":8,"gPer":15,"price":1600,"origin":"","roastText":"","roast":null,"taste":"ほどよいボディとすっきりした酸味(公式表記)","url":"https://www.tullys.co.jp/menu/beans/other/zips_single_serve_house_blend.html","note":"公式ページの税込価格(1 袋 ¥200)。1 袋 15g はアスクルの記載"},{"id":"tullys-zips-bau8","maker":"タリーズ","name":"タリーズジップス シングルサーブ ブラジル ファゼンダ バウ 1箱","type":"ドリップバッグ","g":120,"cups":8,"gPer":15,"price":1760,"origin":"ブラジル","roastText":"","roast":null,"taste":"","url":"https://www.tullys.co.jp/company/pressrelease/2026/07/2026_kakakukt.html","note":"2026年8月5日改定後の価格(プレスリリース)。1 箱 8 袋は通販サイトの記載"}];
+const RECIPES=[{"id":"hario-official","name":"ハリオ公式の基本(浸漬)","method":"switch","dose":20,"water":240,"temp":null,"grind":"中細挽き","time":null,"pours":[{"t":0,"w":240,"v":"c"},{"t":120,"w":240,"v":"o"}],"desc":"バルブを閉じて満水まで注ぎ、約2分浸漬してから開く。好みで撹拌するとコクが出る。","note":"説明書に湯温の記載なし(検証では95℃)。V60用ペーパー02を使用。","src":{"label":"HARIO 浸漬式ドリッパー スイッチ 説明書","url":"https://www.hario.com/manual_pdf/SSD.pdf"}},{"id":"coffeeshop-switch","name":"THE COFFEESHOP 調整レシピ(1:14)","method":"switch","dose":18,"water":250,"temp":95,"grind":"中挽き","time":270,"pours":[{"t":0,"w":250,"v":"c"},{"t":120,"w":250,"v":"o"}],"desc":"公式の1:12は過抽出気味だったため1:14に調整。撹拌は不要。落ちきりは2:30〜2:45。","note":"中煎り前後での検証結果。焙煎度で比率を調整する。","src":{"label":"THE COFFEESHOP レビュー","url":"https://www.thecoffeeshop.jp/magazine/coffeetool/hario_immersion_dripper/"}},{"id":"kasuya-hybrid","name":"粕谷哲 ハイブリッドメソッド","method":"switch","dose":20,"water":280,"temp":90,"grind":"中挽き","time":180,"pours":[{"t":0,"w":60,"v":"o"},{"t":30,"w":120,"v":"o"},{"t":75,"w":280,"v":"c"},{"t":105,"w":280,"v":"o"}],"desc":"前半は開けてドリップ、後半は水温を約70℃に下げて閉じ、浸漬で仕上げる。","note":"0:00と0:30は90℃、1:15の注湯は約70℃(差し水で調整)。落ちきりは3:00前後。","src":{"label":"Comori Coffee","url":"https://comoricoffee.com/en/kasuyas-hario-switch-recipe-en/"}},{"id":"kasuya-new-hybrid","name":"粕谷哲 新ハイブリッド(閉→開→閉)","method":"switch","dose":20,"water":300,"temp":null,"grind":"中粗挽き","time":200,"pours":[{"t":0,"w":40,"v":"c"},{"t":45,"w":120,"v":"o"},{"t":90,"w":200,"v":"o"},{"t":130,"w":300,"v":"c"},{"t":165,"w":300,"v":"o"}],"desc":"閉じたまま粉の約2倍で十分に蒸らし、開けて4:6風に2回注ぎ、水温を70〜80℃に下げて閉じ、浸漬で仕上げる。","note":"動画での発言から要約。秒数は概算。コマンダンテ28クリック(やや粗め)との説明。湯温の初期値は明示なし。","src":{"label":"TETSU KASUYA(YouTube)","url":"https://www.youtube.com/watch?v=4FeUp_zNiiY"}},{"id":"kasuya-46-switch","name":"粕谷哲 4:6 スイッチ版","method":"switch","dose":20,"water":300,"temp":null,"grind":"中粗挽き","time":210,"pours":[{"t":0,"w":60,"v":"c"},{"t":45,"w":120,"v":"c"},{"t":90,"w":180,"v":"o"},{"t":130,"w":240,"v":"o"},{"t":170,"w":300,"v":"o"}],"desc":"最初の2回は閉じたまま(甘み・酸味を決める)、後半の3回は開けて濃度を決める。","note":"粉量は出典に記載なし(1:15換算で20g)。落ちきりは3:30前後。","src":{"label":"First Crack Academy","url":"https://first-crack.co.il/en/academy/filter-recipes/kasuya-46-switch"}},{"id":"iced-switch","name":"急冷アイス(スイッチ)","method":"switch","dose":23,"water":200,"temp":96,"ice":150,"grind":"中挽き","time":270,"pours":[{"t":0,"w":200,"v":"c"},{"t":120,"w":200,"v":"o"}],"desc":"サーバーに氷150gを入れ、浸漬2分後に氷へ落として急冷する。","note":"氷は湯量に含めない(氷込みで 1:15.2)。落ちきりは2:30〜2:45。","src":{"label":"THE COFFEESHOP レビュー","url":"https://www.thecoffeeshop.jp/magazine/coffeetool/hario_immersion_dripper/"}},{"id":"v60-46","name":"4:6メソッド(V60)","method":"v60","dose":20,"water":300,"temp":null,"grind":"中粗挽き","time":210,"pours":[{"t":0,"w":60,"v":"o"},{"t":45,"w":120,"v":"o"},{"t":90,"w":180,"v":"o"},{"t":135,"w":240,"v":"o"},{"t":180,"w":300,"v":"o"}],"desc":"湯量の40%を最初の2回で(酸味と甘みを調整)、残り60%を3回に分けて(濃度を調整)注ぐ。","note":"1:15換算。各注湯は約45秒間隔、3:30前後で終了。","src":{"label":"mcjones.ca(4:6 の要約)","url":"https://mcjones.ca/docs/recipes-for-switch/"}}];
+const TIPS=[{"g":"基本","t":"粉は量って使う","b":"スプーン計量は誤差が大きい。粉量と湯量をスケールで量ると、味の変化を比較できる。","s":{"l":"Dean’s Beans","u":"https://deansbeans.com/blogs/learn/coffee-brewing-guide"}},{"g":"基本","t":"最初は 1:16、迷ったら SCA の 55 g/L","b":"濃ければ湯を足し、薄ければ粉を足して調整する。SCA の推奨は 55 g/L ±10%(1:16.5〜1:20)。","s":{"l":"SCA 基準(解説)","u":"https://www.specialtyjava.com/art-of-coffee.html"}},{"g":"基本","t":"一度に変える要素は一つ","b":"挽き目から変えるのが最も効果が出やすい。複数を同時に変えると原因が分からなくなる。記録に残して比較する。","s":{"l":"Portland Coffee Box","u":"https://portlandcoffeebox.com/blogs/the-coffee-guide/small-batch-coffee-brewing-tips"}},{"g":"基本","t":"湯温は 90〜96℃","b":"SCA は粉に触れる時点で 93℃ ±3 を目安にしている。浅煎りは高め、深煎りは低めから試す、という調整が一般的。","s":{"l":"SCA 基準(解説)","u":"https://www.specialtyjava.com/art-of-coffee.html"}},{"g":"基本","t":"蒸らしは粉の約2倍の湯で 30〜45 秒","b":"粉が膨らんでガスが抜け、抽出が均一になる。","s":{"l":"Dean’s Beans","u":"https://deansbeans.com/blogs/learn/coffee-brewing-guide"}},{"g":"基本","t":"ペーパーは湯通しする","b":"紙の匂いを取り、ドリッパーも温まる。","s":{"l":"Dean’s Beans","u":"https://deansbeans.com/blogs/learn/coffee-brewing-guide"}},{"g":"基本","t":"接触時間の目安(SCA)","b":"ペーパードリップ 1〜4 分(細め)、ドリップマシン 4〜6 分(中)、フレンチプレス 6〜8 分(粗め)。","s":{"l":"SCA 基準(解説)","u":"https://www.specialtyjava.com/art-of-coffee.html"}},{"g":"ミル","t":"臼式(バーグラインダー)を使う","b":"刃で砕くブレード式は粒度がばらつき、抽出ムラの原因になる。挽くのは淹れる直前。","s":{"l":"Coffee Association of Canada","u":"https://coffeeassoc.com/how-to-brew-coffee/"}},{"g":"ミル","t":"挽き目の目安","b":"粗挽き=フレンチプレス・水出し / 中挽き=ペーパードリップ・ドリップマシン・エアロプレス / 中細〜細=モカポット / 極細=エスプレッソ。ハリオ・スイッチの説明書は「中細挽き」。","s":{"l":"Dean’s Beans / HARIO","u":"https://deansbeans.com/blogs/learn/coffee-brewing-guide"}},{"g":"保存","t":"密閉・遮光・常温で保存する","b":"空気・湿気・においを避ける。冷蔵庫は結露するので避ける。","s":{"l":"Specialty Java","u":"https://www.specialtyjava.com/art-of-coffee.html"}},{"g":"保存","t":"開封後は 7〜10 日で飲み切れる量を買う","b":"鮮度を保つには、開封後に使い切れる量が目安。挽いた粉は特に劣化が早い。","s":{"l":"Coffee Association of Canada","u":"https://coffeeassoc.com/how-to-brew-coffee/"}},{"g":"保存","t":"冷凍するなら小分けにする","b":"1 週間分ずつ密閉して最長 3 か月。使う分だけ出し、室温に戻してから挽く。出し入れを繰り返さない。","s":{"l":"Dean’s Beans","u":"https://deansbeans.com/blogs/learn/coffee-brewing-guide"}},{"g":"保存","t":"まず焙煎日を見る","b":"焙煎から3週間以上経つと、手順が正確でも風味が平坦になることがある。焙煎後数週間が飲み頃の目安。","s":{"l":"Portland Coffee Box / Dean’s Beans","u":"https://portlandcoffeebox.com/blogs/the-coffee-guide/small-batch-coffee-brewing-tips"}},{"g":"水","t":"水は塩素のないろ過水を使う","b":"活性炭でろ過した水が望ましい。軟水化した水は平坦な味になりやすい。","s":{"l":"Coffee Association of Canada","u":"https://coffeeassoc.com/how-to-brew-coffee/"}},{"g":"水","t":"SCA の水の基準","b":"無臭・塩素なし、カルシウム硬度 50〜175 ppm(CaCO3)、アルカリ度 目標 40 ppm、pH 7.0(6〜8)。TDS は約 150 ppm が目安。","s":{"l":"SCA Coffee Standards","u":"https://www.dongrano.de/wp-content/uploads/2021/01/SCA-Coffee-Standards-compressed.pdf"}},{"g":"Switch","t":"使う前にリンスと予熱をする","b":"バルブを閉じた状態でお湯を入れるとドリッパーが温まる。開けて湯を捨ててから粉をセットする。","s":{"l":"THE COFFEESHOP","u":"https://www.thecoffeeshop.jp/magazine/coffeetool/hario_immersion_dripper/"}},{"g":"Switch","t":"蓋がないので浸漬は 2〜3 分が目安","b":"4 分以上は温度が下がる。長くするなら粉量を増やすか、途中で撹拌する。","s":{"l":"THE COFFEESHOP","u":"https://www.thecoffeeshop.jp/magazine/coffeetool/hario_immersion_dripper/"}},{"g":"Switch","t":"200 は V60 の 02、360 は 03","b":"2 サイズの違いは上に載るドリッパーだけ。スイッチ機構は同じ。","s":{"l":"HARIO NETSHOP","u":"https://shop.hariocorp.co.jp/products/ssd-200-b"}},{"g":"Switch","t":"安全上の注意(公式)","b":"ステンレス球がないとお湯が下から漏れる。サーバーの上でスイッチを強く押すと倒れて火傷する。お湯を入れたまま持ち運ばない。","s":{"l":"HARIO 説明書","u":"https://www.hario.com/manual_pdf/SSD.pdf"}},{"g":"ドリップバッグ・インスタント","t":"ドリップバッグは 1 袋 = 1 杯、湯量は 130〜160 ml","b":"小川珈琲は 130〜140 ml、UCC は 7g を熱湯 140 ml で抽出した場合の分析値、ドトールは 10g で 160 ml が目安。袋の粉量が違うので、同じ湯量でも濃さが変わる。","s":{"l":"UCC ワンドリップ(公式)","u":"https://www.ucc.co.jp/product/regular/drip/meister/meister-special-blend-drip-16p.html"}},{"g":"ドリップバッグ・インスタント","t":"カップを平らな所に置き、フィルターを水平にのせる","b":"ドリップバッグはフィルターのサイズに合うカップを使う。小川珈琲の注意書きによる。","s":{"l":"アスクル(小川珈琲 商品情報)","u":"https://www.askul.co.jp/p/AH95169/"}},{"g":"ドリップバッグ・インスタント","t":"1 杯の粉量は商品ごとに 7〜15 g","b":"UCC 7g、AGF 8g、ドトール・小川珈琲・カルディ・無印良品 10g、スターバックス 9g、タリーズ 15g(各社の表記)。単価は 1 杯あたりで比べる。","s":{"l":"各社の商品ページ(カタログの出典)","u":"https://www.keycoffee.co.jp/products/drip/"}},{"g":"ドリップバッグ・インスタント","t":"インスタントは 1 杯 約 2 g(小さじ山盛り 1 杯)","b":"お湯または牛乳 140〜180 ml に溶かす。アイスは冷たい水や牛乳に溶かす。AGF の表記。","s":{"l":"AGF ブレンディ(公式)","u":"https://agf.ajinomoto.co.jp/brand/blendy/instant/"}}];
+const DIAG=[{"k":"sour","ja":"酸っぱい・薄い・鋭い","why":"抽出不足","fix":["挽き目を細かくする","湯温を上げる","抽出(浸漬)時間を 15〜20 秒延ばす"],"ey":"抽出率が 18% 未満になりやすい"},{"k":"bitter","ja":"苦い・渋い・ドライ","why":"過抽出","fix":["挽き目を粗くする","湯温を 2〜3℃ 下げる","抽出時間を短くする"],"ey":"抽出率が 22% を超えやすい"},{"k":"weak","ja":"水っぽい・弱い","why":"濃度不足(粉が少ない)","fix":["粉を 1〜2 g 増やす","比率を 1:15 に近づける"],"ey":"抽出率は範囲内でも TDS が 1.15% 未満になる"},{"k":"strong","ja":"濃すぎる・重い","why":"濃度過多","fix":["粉を減らす(湯量比を上げる)","抽出後に加水する"],"ey":"TDS が 1.35% を超える"},{"k":"muddy","ja":"濁る・粉っぽい","why":"粒度のばらつき","fix":["臼式ミルに替える","ペーパーフィルターを使う","挽き目を少し粗くする"],"ey":"微粉が詰まりや過抽出を起こす"}];
+const GLOSSARY=[["TDS","抽出液に溶けている成分の濃度(%)。屈折計で測る。Golden Cup は 1.15〜1.35%。"],["抽出率 (EY)","粉からどれだけ成分を取り出せたか(%)。TDS × 抽出液量 ÷ 粉量。Golden Cup は 18〜22%。"],["濃度比","粉に対する湯の量。55 g/L は粉 55 g に水 1 L(約 1:18)。"],["ブルーム(蒸らし)","最初に少量の湯で粉を湿らせ、ガスを抜く工程。"],["透過式 / 浸漬式","湯を粉層に通して抽出する方式 / 粉を湯に漬けて抽出する方式。Switch は両方を切り替えられる。"],["バルブ(Switch)","ステンレス球で底の穴を塞ぐ機構。閉=浸漬、開=ドリップ。"],["Agtron","焙煎度を数値で表す指標。数値が小さいほど深煎り。"]];
+const WHEEL_SRC=[["floral","フローラル",330,[["black-tea","紅茶"],["floral","花",[["chamomile","カモミール"],["rose","バラ"],["jasmine","ジャスミン"]]]]],["fruity","フルーティー",350,[["berry","ベリー",[["blackberry","ブラックベリー"],["raspberry","ラズベリー"],["blueberry","ブルーベリー"],["strawberry","ストロベリー"]]],["dried-fruit","ドライフルーツ",[["raisin","レーズン"],["prune","プルーン"]]],["other-fruit","その他の果実",[["coconut","ココナッツ"],["cherry","チェリー"],["pomegranate","ザクロ"],["pineapple","パイナップル"],["grape","ブドウ"],["apple","リンゴ"],["peach","モモ"],["pear","ナシ"]]],["citrus","柑橘",[["grapefruit","グレープフルーツ"],["orange","オレンジ"],["lemon","レモン"],["lime","ライム"]]]]],["sour","酸・発酵",55,[["sour","酸",[["sour-aromatics","サワーアロマ"],["acetic","酢酸"],["butyric","酪酸"],["isovaleric","イソ吉草酸"],["citric","クエン酸"],["malic","リンゴ酸"]]],["alcohol","アルコール・発酵",[["winey","ワイニー"],["whiskey","ウイスキー"],["fermented","発酵"],["overripe","過熟"]]]]],["green","グリーン・植物",125,[["olive-oil","オリーブオイル"],["raw","生っぽい"],["green","グリーン",[["underripe","未熟"],["peapod","サヤエンドウ"],["fresh","フレッシュ"],["dark-green","濃い緑"],["vegetative","植物"],["hay","干し草"],["herb","ハーブ"]]],["beany","豆臭"]]],["other","その他",200,[["papery","紙・カビ",[["stale","古い"],["cardboard","ダンボール"],["papery","紙"],["woody","木"],["moldy","カビ・湿気"],["musty-dusty","かび臭・ほこり"],["musty-earthy","土"],["animalic","動物的"],["meaty","肉汁"],["phenolic","フェノール"]]],["chemical","ケミカル",[["bitter","苦味"],["salty","塩味"],["medicinal","薬品"],["petroleum","石油"],["skunky","スカンキー"],["rubber","ゴム"]]]]],["roasted","ロースト",28,[["pipe-tobacco","パイプタバコ"],["tobacco","タバコ"],["burnt","焦げ",[["acrid","刺激的な焦げ"],["ashy","灰"],["smoky","スモーキー"],["brown-roast","ブラウンロースト"]]],["cereal","穀物",[["grain","穀類"],["malt","麦芽"]]]]],["spices","スパイス",12,[["pungent","刺激"],["pepper","コショウ"],["brown-spice","ブラウンスパイス",[["anise","アニス"],["nutmeg","ナツメグ"],["cinnamon","シナモン"],["clove","クローブ"]]]]],["nutty","ナッツ・ココア",38,[["nutty","ナッツ",[["peanuts","ピーナッツ"],["hazelnut","ヘーゼルナッツ"],["almond","アーモンド"]]],["cocoa","ココア",[["chocolate","チョコレート"],["dark-chocolate","ダークチョコレート"]]]]],["sweet","甘さ",45,[["brown-sugar","ブラウンシュガー",[["molasses","糖蜜"],["maple","メープルシロップ"],["caramelized","キャラメル"],["honey","ハチミツ"]]],["vanilla","バニラ"],["vanillin","バニリン"],["overall-sweet","全体的な甘さ"],["sweet-aromatics","甘いアロマ"]]]];
+
+/* =====================================================================
+   基準値(SCA)
+   - Golden Cup: 濃度比 55 g/L ±10%、TDS 1.15–1.35%、抽出率 18–22%、湯温 90–96℃
+   - 抽出液量の推定: 粉が保持する水を 2 g/g と仮定(推定値)
+   ===================================================================== */
+const STD={gplMin:49.5,gplMax:60.5,tdsMin:1.15,tdsMax:1.35,eyMin:18,eyMax:22,tMin:90,tMax:96,retention:2};
+
+const METHODS={
+  v60:{ja:'V60',g:1},switch:{ja:'ハリオ スイッチ',g:0,sw:1},kalita:{ja:'カリタウェーブ',g:1},chemex:{ja:'ケメックス',g:1},hand:{ja:'ハンドドリップ(その他)',g:1},
+  machine:{ja:'ドリップマシン',g:1},aeropress:{ja:'エアロプレス',g:0},press:{ja:'フレンチプレス',g:0},siphon:{ja:'サイフォン',g:0},
+  dripbag:{ja:'ドリップバッグ',g:0},instant:{ja:'インスタント',g:0},espresso:{ja:'エスプレッソ',g:0},moka:{ja:'モカポット',g:0},cold:{ja:'水出し',g:0},other:{ja:'その他',g:0}
+};
+/* SCA/Agtron ガーメント(ゴーメット)スケール */
+const ROAST=[[95,'極浅煎り'],[85,'浅煎り'],[75,'やや浅煎り'],[65,'中浅煎り'],[55,'中煎り'],[45,'中深煎り'],[35,'深煎り'],[25,'極深煎り']];
+const PROCESS=['ウォッシュド','ナチュラル','ハニー','アナエロビック','カーボニックマセレーション','その他'];
+
+/* SCA フレーバーホイール(2016)の分類。日本語名は本アプリ独自の訳 */
+const WHEEL=[],TAGS={};
+WHEEL_SRC.forEach(c=>{
+  const cat={id:c[0],ja:c[1],h:c[2],g:[]};
+  c[3].forEach(g=>{
+    const grp={id:g[0],ja:g[1],kids:(g[2]||[]).map(k=>({key:c[0]+'.'+k[0],id:k[0],ja:k[1]}))};
+    if(!grp.kids.length){grp.key=c[0]+'.'+g[0];TAGS[grp.key]={ja:g[1],h:c[2]};}
+    grp.kids.forEach(k=>{TAGS[k.key]={ja:k.ja,h:c[2]};});
+    cat.g.push(grp);
+  });
+  WHEEL.push(cat);
+});
+
+/* SCA カッピングフォーム(2004)の項目 */
+const CUP_ATTR=[['fragrance','フレグランス/アロマ'],['flavor','フレーバー'],['aftertaste','アフターテイスト'],['acidity','酸の質'],['body','ボディ'],['balance','バランス'],['overall','オーバーオール']];
+const CUP_CUPS=[['uniformity','均一性'],['clean','クリーンカップ'],['sweetness','甘さ']];
+/* =====================================================================
+   ユーティリティ
+   ===================================================================== */
+const $=(s,el)=>(el||document).querySelector(s);
+const $$=(s,el)=>Array.from((el||document).querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(v);return isNaN(n)?null:n;};
+const fmt=(n,d)=>(n==null||isNaN(n))?'–':Number(n).toFixed(d==null?1:d);
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const pad=n=>String(n).padStart(2,'0');
+const fmtTime=s=>{if(s==null||isNaN(s))return '–';s=Math.round(s);return Math.floor(s/60)+':'+pad(s%60);};
+const fmtTimeFloor=s=>{s=Math.floor(s);return Math.floor(s/60)+':'+pad(s%60);};
+const parseTime=t=>{if(t==null)return null;t=String(t).normalize('NFKC').trim();if(!t)return null;
+  if(t.indexOf(':')>-1){const p=t.split(':');const m=parseFloat(p[0]),s=parseFloat(p[1]);if(isNaN(m)||isNaN(s))return null;return Math.round(m*60+s);}
+  const n=parseFloat(t);return isNaN(n)?null:Math.round(n);};
+const nowLocal=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());};
+const toDate=ts=>new Date(ts);
+const WD=['日','月','火','水','木','金','土'];
+function fmtDate(ts){const d=toDate(ts);if(isNaN(d))return {a:'–',b:''};
+  const y=d.getFullYear()!==new Date().getFullYear()?String(d.getFullYear()).slice(2)+'/':'';
+  return {a:y+pad(d.getMonth()+1)+'/'+pad(d.getDate()),b:WD[d.getDay()]+' '+pad(d.getHours())+':'+pad(d.getMinutes())};}
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function countUp(el){
+  const to=+el.dataset.n,d=+(el.dataset.d||0),pre=el.dataset.p||'';
+  if(reduced||!isFinite(to)){el.textContent=pre+to.toFixed(d);return;}
+  const t0=performance.now(),dur=750;
+  (function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=pre+(to*e).toFixed(d);if(p<1)requestAnimationFrame(f);})(t0);
+}
+const runCounts=root=>$$('[data-n]',root).forEach(countUp);
+const todayStr=()=>nowLocal().slice(0,10);
+/* =====================================================================
+   計算
+   ===================================================================== */
+/* 濃度比・抽出率。EY(%) = TDS(%) × 抽出液量(g) ÷ 粉量(g) */
+function calc(b){
+  const r={};const dose=b.dose>0?b.dose:0,water=b.water>0?b.water:0;
+  if(dose&&water){r.ratio=water/dose;r.gpl=dose/water*1000;}
+  if(b.tds>0&&dose){
+    let bev=b.yield>0?b.yield:0;r.est=false;
+    if(!bev&&water){bev=water-STD.retention*dose;r.est=true;}
+    if(bev>0){r.bev=bev;r.ey=b.tds*bev/dose;}
+  }
+  return r;
+}
+function band(v,lo,hi){return v==null?'na':v<lo?'low':v>hi?'high':'ok';}
+/* Golden Cup 適合判定。対象外の抽出法は null */
+function golden(b,r){
+  const m=METHODS[b.method];if(!m||!m.g)return null;
+  return [
+    {k:'濃度比',v:r.gpl!=null?fmt(r.gpl,1)+' g/L':'–',std:'49.5–60.5 g/L',s:band(r.gpl,STD.gplMin,STD.gplMax)},
+    {k:'湯温',v:b.temp!=null?fmt(b.temp,1)+' ℃':'–',std:'90–96 ℃',s:band(b.temp,STD.tMin,STD.tMax)},
+    {k:'TDS',v:b.tds!=null?fmt(b.tds,2)+' %':'–',std:'1.15–1.35 %',s:band(b.tds,STD.tdsMin,STD.tdsMax)},
+    {k:'抽出率',v:r.ey!=null?fmt(r.ey,1)+' %'+(r.est?'*':''):'–',std:'18–22 %',s:band(r.ey,STD.eyMin,STD.eyMax)}
+  ];
+}
+const SYM={ok:'● 範囲内',low:'▼ 低い',high:'▲ 高い',na:'○ 未計測'};
+function advice(b,r){
+  if(r.ey==null)return '';
+  if(r.ey<STD.eyMin)return '抽出不足の傾向(酸っぱい・薄い・水っぽい)。挽き目を細かく、湯温を上げる、抽出時間を延ばす、のうち一つだけ変えて比較する。';
+  if(r.ey>STD.eyMax)return '過抽出の傾向(苦い・渋い・ドライ)。挽き目を粗く、湯温を下げる、抽出時間を縮める、のうち一つだけ変えて比較する。';
+  if(b.tds<STD.tdsMin)return '抽出率は範囲内で濃度が低い。粉量を増やす(湯量比を下げる)。';
+  if(b.tds>STD.tdsMax)return '抽出率は範囲内で濃度が高い。粉量を減らす(湯量比を上げる)か、抽出後に加水する。';
+  return '抽出率・濃度ともに範囲内。味の好みで微調整する。';
+}
+/* SCA カッピング(2004)。合計 = 10 項目の和 − 欠点(テイント×2 + フォルト×4) */
+function cupScore(c){
+  if(!c)return null;
+  const keys=CUP_ATTR.concat(CUP_CUPS).map(a=>a[0]);
+  if(keys.some(k=>c[k]==null||c[k]===''))return {complete:false};
+  const sum=keys.reduce((a,k)=>a+Number(c[k]),0);
+  const def=(Number(c.taint)||0)*2+(Number(c.fault)||0)*4;
+  const score=sum-def;
+  const grade=score>=90?'Outstanding':score>=85?'Excellent':score>=80?'Very Good':'スペシャルティ未満(80 点未満)';
+  return {complete:true,sum,def,score,grade};
+}
+function beanCostPerG(bean){return bean&&bean.price>0&&bean.weight>0?bean.price/bean.weight:null;}
+function brewCost(b,bean){const c=beanCostPerG(bean);return c!=null&&b.dose>0?b.dose*c:null;}
+function daysBetween(a,b){const x=new Date(a),y=new Date(b);if(isNaN(x)||isNaN(y))return null;
+  const d1=new Date(x.getFullYear(),x.getMonth(),x.getDate()),d2=new Date(y.getFullYear(),y.getMonth(),y.getDate());return Math.round((d2-d1)/864e5);}
+
+/* カタログ商品の 1 杯あたり価格。ドリップバッグ・インスタントは杯数で割り、豆・粉は 15 g で計算する */
+const CUP_G=15;
+function catPerCup(c){
+  if(!(c.price>0))return null;
+  if(c.type==='豆'||c.type==='粉')return c.g>0?c.price/c.g*CUP_G:null;
+  return c.cups>0?c.price/c.cups:null;
+}
+/* =====================================================================
+   取り込みデータの正規化(保存データ・クラウド同期・JSON 読み込みで共通)
+   型・範囲・文字数を検査し、画面に出す値は必ずここを通す
+   ===================================================================== */
+const LIM={dose:1000,water:20000,tds:20,time:86400};
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const okId=id=>typeof id==='string'&&/^[\w-]{1,40}$/.test(id)&&!/^(__proto__|constructor|prototype)$/.test(id);
+const nIn=(v,lo,hi)=>{const n=typeof v==='number'?v:(typeof v==='string'&&v.trim()!==''?Number(v):NaN);return isFinite(n)&&n>=lo&&n<=hi?n:null;};
+const sIn=(v,max)=>typeof v==='string'?v.slice(0,max):'';
+const dIn=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+function normBean(o){
+  if(!o||typeof o!=='object'||!okId(o.id))return null;
+  const name=sIn(o.name,100).trim();if(!name)return null;
+  const roast=nIn(o.roast,0,100);
+  return {id:o.id,name,roaster:sIn(o.roaster,100),origin:sIn(o.origin,100),region:sIn(o.region,100),producer:sIn(o.producer,100),variety:sIn(o.variety,100),process:sIn(o.process,100),
+    altitude:nIn(o.altitude,0,9000),roast:ROAST.some(r=>r[0]===roast)?roast:null,roastDate:dIn(o.roastDate),boughtDate:dIn(o.boughtDate),
+    weight:nIn(o.weight,0,100000),price:nIn(o.price,0,1e7),notes:sIn(o.notes,2000),archived:o.archived===true,
+    createdAt:nIn(o.createdAt,0,1e15)||0,updatedAt:nIn(o.updatedAt,0,1e15)||0};
+}
+function normBrew(o){
+  if(!o||typeof o!=='object'||!okId(o.id)||typeof o.ts!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(o.ts))return null;
+  const dose=nIn(o.dose,0.01,LIM.dose),water=nIn(o.water,0.01,LIM.water);if(dose==null||water==null)return null;
+  const pours=(Array.isArray(o.pours)?o.pours:[]).slice(0,100).map(p=>p&&typeof p==='object'?{t:nIn(p.t,0,LIM.time),w:nIn(p.w,0,LIM.water),v:p.v==='c'||p.v==='o'?p.v:undefined}:null).filter(p=>p&&p.t!=null&&p.w!=null);
+  const tags=(Array.isArray(o.tags)?o.tags:[]).filter(k=>typeof k==='string'&&has(TAGS,k)).slice(0,60);
+  const b={id:o.id,ts:o.ts.slice(0,16),beanId:okId(o.beanId)?o.beanId:'',method:typeof o.method==='string'&&has(METHODS,o.method)?o.method:'other',
+    gear:sIn(o.gear,100),grinder:sIn(o.grinder,100),grind:sIn(o.grind,100),dose,water,temp:nIn(o.temp,0,100),time:nIn(o.time,0,LIM.time),pours,
+    tds:nIn(o.tds,0,LIM.tds),yield:nIn(o.yield,0,LIM.water),rating:Math.round(nIn(o.rating,0,9)||0),tags,notes:sIn(o.notes,2000),fav:o.fav===true,
+    createdAt:nIn(o.createdAt,0,1e15)||0,updatedAt:nIn(o.updatedAt,0,1e15)||0};
+  if(o.cup&&typeof o.cup==='object'){const c={};CUP_ATTR.concat(CUP_CUPS).forEach(a=>{const v=nIn(o.cup[a[0]],0,10);if(v!=null)c[a[0]]=v;});c.taint=nIn(o.cup.taint,0,5)||0;c.fault=nIn(o.cup.fault,0,5)||0;b.cup=c;}
+  return b;
+}
+const normSettings=o=>{o=o&&typeof o==='object'?o:{};return {budget:nIn(o.budget,0,1e7)||0,temp:nIn(o.temp,0,100)||93,lastBackup:nIn(o.lastBackup,0,1e15)||0,updatedAt:nIn(o.updatedAt,0,1e15)||0};};
+const records=src=>Array.isArray(src)?src:(src&&typeof src==='object'?Object.values(src):[]);
+function normDeleted(o){const r={};if(o&&typeof o==='object')Object.keys(o).forEach(k=>{const m=k.match(/^(bean|brew)-(.+)$/);const t=nIn(o[k],0,1e15);if(m&&okId(m[2])&&t!=null)r[k]=t;});return r;}
+/* =====================================================================
+   ストア(localStorage + Artifact の db 同期)
+   ===================================================================== */
+const LS_KEY='brewnote.v1',LS_DEMO='brewnote.demoOff';
+const S={beans:{},brews:{},settings:{budget:0,temp:93,updatedAt:0},deleted:{}};
+let memOnly=false,demoOff=false;
+const remote={col:null,synced:false};
+let syncState='local';
+
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(raw){
+      let o=null;
+      try{o=JSON.parse(raw);}catch(e){
+        /* 壊れたデータは上書きする前に退避する */
+        try{localStorage.setItem(LS_KEY+'.corrupt',raw);}catch(x){}
+        S.corrupt=true;
+      }
+      if(o&&typeof o==='object'){
+        records(o.beans).forEach(b=>{const n=normBean(b);if(n)S.beans[n.id]=n;});
+        records(o.brews).forEach(b=>{const n=normBrew(b);if(n)S.brews[n.id]=n;});
+        S.settings=Object.assign(S.settings,normSettings(o.settings));S.deleted=normDeleted(o.deleted);
+      }
+    }
+    demoOff=localStorage.getItem(LS_DEMO)==='1';
+  }catch(e){memOnly=true;}
+}
+function saveLocal(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({beans:S.beans,brews:S.brews,settings:S.settings,deleted:S.deleted}));memOnly=false;}
+  catch(e){memOnly=true;}
+  setSync(syncState);
+}
+function setSync(s){
+  syncState=s;const el=$('#sync');if(!el)return;
+  const eff=memOnly&&s==='local'?'mem':s;
+  const txt={local:'端末内',cloud:'同期済み',pending:'同期中',slow:'接続待ち',error:'同期エラー',mem:'保存不可'}[eff]||'';
+  const tip={local:'この端末のブラウザ内に保存しています',cloud:'この端末とクラウドに保存しています',pending:'クラウドと同期中です',slow:'クラウドに接続できていません(端末内には保存済み)',error:'クラウド同期に失敗しました(端末内には保存済み)',mem:'ブラウザが保存を許可していません。設定からバックアップしてください'}[eff]||'';
+  el.dataset.s=eff;el.title=tip;$('#sync-t').textContent=txt;
+}
+const chains={};
+function enqueue(key,fn){chains[key]=(chains[key]||Promise.resolve()).then(fn).catch(e=>{console.warn('sync',e);setSync('error');});}
+const plain=o=>JSON.parse(JSON.stringify(o));
+function pushDoc(id,obj){if(remote.col)enqueue(id,()=>remote.col.doc(id).set(plain(obj)));}
+function pushDelete(id){if(remote.col)enqueue(id,()=>remote.col.doc(id).delete());}
+const store=k=>k==='bean'?S.beans:S.brews;
+function put(kind,obj){
+  obj.updatedAt=Date.now();store(kind)[obj.id]=obj;delete S.deleted[kind+'-'+obj.id];
+  saveLocal();pushDoc(kind+'-'+obj.id,obj);
+}
+function del(kind,id){
+  delete store(kind)[id];S.deleted[kind+'-'+id]=Date.now();saveLocal();pushDelete(kind+'-'+id);
+}
+function putSettings(){S.settings.updatedAt=Date.now();saveLocal();pushDoc('settings',S.settings);}
+
+async function initRemote(){
+  if(!(window.claude&&window.claude.use)){setSync('local');return;}
+  try{
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const uidv=user?await user.id():null;
+    if(!db||!uidv){setSync('local');return;}
+    remote.col=db.collection('data/users/'+uidv);
+    setSync('pending');
+    const slow=setTimeout(()=>setSync('slow'),10000);
+    remote.col.onSnapshot(snap=>{clearTimeout(slow);onRemote(snap);},err=>{clearTimeout(slow);console.warn(err);setSync('error');remote.col=null;});
+  }catch(e){console.warn(e);setSync('local');}
+}
+function onRemote(snap){
+  const docs={};snap.docs.forEach(d=>{docs[d.id]=d.data();});
+  let changed=false;const def=!snap.metadata.fromCache;
+  Object.keys(docs).forEach(id=>{
+    const d=docs[id];
+    if(id==='settings'){const ns=normSettings(d);if(ns.updatedAt>(S.settings.updatedAt||0)){S.settings=Object.assign({},S.settings,ns);changed=true;}return;}
+    const m=id.match(/^(bean|brew)-(.+)$/);if(!m||!okId(m[2]))return;
+    const nd=(m[1]==='bean'?normBean:normBrew)(d);if(!nd||nd.id!==m[2])return;
+    const st=store(m[1]),lid=m[2],tomb=S.deleted[id];
+    if(tomb&&tomb>=nd.updatedAt){if(def)pushDelete(id);return;}
+    if(!st[lid]||nd.updatedAt>(st[lid].updatedAt||0)){st[lid]=nd;delete S.deleted[id];changed=true;}
+  });
+  if(remote.synced){
+    snap.docChanges().forEach(c=>{
+      if(c.type!=='removed')return;const m=c.doc.id.match(/^(bean|brew)-(.+)$/);
+      if(m&&store(m[1])[m[2]]){delete store(m[1])[m[2]];changed=true;}
+    });
+  }
+  if(def&&!remote.synced){
+    remote.synced=true;
+    ['bean','brew'].forEach(k=>Object.keys(store(k)).forEach(id=>{
+      const loc=store(k)[id],r=docs[k+'-'+id];
+      if(!r||(loc.updatedAt||0)>(Number(r.updatedAt)||0))pushDoc(k+'-'+id,loc);
+    }));
+    const rs=docs.settings;if((S.settings.updatedAt||0)>((rs&&Number(rs.updatedAt))||0))pushDoc('settings',S.settings);
+  }
+  if(changed){saveLocal();renderAll();}
+  setSync(def?'cloud':'pending');
+}
+/* =====================================================================
+   サンプルデータ(メモリ上のみ。保存しない)
+   ===================================================================== */
+function buildDemo(){
+  const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+  const ts=(n,h,m)=>day(n)+'T'+pad(h)+':'+pad(m);
+  const beans={
+    d1:{id:'d1',name:'エチオピア イルガチェフェ G1',roaster:'サンプル焙煎所',origin:'エチオピア',region:'イルガチェフェ',producer:'',variety:'在来種',process:'ナチュラル',altitude:2000,roast:85,roastDate:day(16),boughtDate:day(14),weight:200,price:1900,notes:'',updatedAt:1},
+    d2:{id:'d2',name:'コロンビア ウイラ',roaster:'サンプル焙煎所',origin:'コロンビア',region:'ウイラ',producer:'',variety:'カトゥーラ',process:'ウォッシュド',altitude:1750,roast:65,roastDate:day(30),boughtDate:day(28),weight:250,price:1650,notes:'',updatedAt:1}
+  };
+  const mk=(id,o)=>Object.assign({id,method:'v60',gear:'V60 02 / ペーパー',grinder:'C40',pours:[],tags:[],notes:'',updatedAt:1},o);
+  const brews={
+    e1:mk('e1',{ts:ts(13,8,10),beanId:'d1',dose:15,water:240,temp:90,grind:'22 クリック',time:140,tds:1.12,yield:205,rating:4,tags:['sour.citric','other.chemical'],notes:'酸が鋭く薄い。挽き目を細かくする。',pours:[{t:0,w:40},{t:45,w:140},{t:90,w:240}]}),
+    e2:mk('e2',{ts:ts(11,8,5),beanId:'d1',dose:15,water:250,temp:92,grind:'20 クリック',time:165,tds:1.28,yield:218,rating:7,tags:['fruity.blueberry','sweet.honey'],notes:'甘さが出た。もう少し湯温を上げる。',pours:[{t:0,w:45},{t:45,w:150},{t:90,w:250}]}),
+    e3:mk('e3',{ts:ts(8,7,50),beanId:'d1',dose:15,water:250,temp:93,grind:'19 クリック',time:170,tds:1.33,yield:216,rating:8,tags:['fruity.blueberry','floral.jasmine','fruity.citrus'],notes:'ベリーとジャスミン。クリーン。このレシピを基準にする。',pours:[{t:0,w:45},{t:45,w:150},{t:95,w:250}],
+      cup:{fragrance:8,flavor:8.25,aftertaste:7.75,acidity:8.25,body:7.5,balance:8,overall:8.25,uniformity:10,clean:10,sweetness:10,taint:0,fault:0}}),
+    e4:mk('e4',{ts:ts(5,7,45),beanId:'d1',dose:15,water:250,temp:96,grind:'17 クリック',time:200,tds:1.52,yield:212,rating:5,tags:['other.bitter','roasted.ashy'],notes:'挽き目を細かくしすぎて苦い。過抽出。',pours:[{t:0,w:45},{t:50,w:150},{t:100,w:250}]}),
+    e5:mk('e5',{ts:ts(3,9,20),beanId:'d2',method:'kalita',gear:'カリタウェーブ 185',dose:16,water:260,temp:92,grind:'21 クリック',time:180,tds:1.31,yield:228,rating:7,tags:['sweet.caramelized','nutty.hazelnut'],notes:'キャラメルとヘーゼルナッツ。',pours:[{t:0,w:50},{t:40,w:160},{t:85,w:260}]}),
+    e6:mk('e6',{ts:ts(1,7,40),beanId:'d1',dose:15,water:250,temp:93,grind:'19 クリック',time:168,tds:1.30,yield:219,rating:8,tags:['fruity.blueberry','floral.jasmine'],notes:'再現できた。',pours:[{t:0,w:45},{t:45,w:150},{t:95,w:250}]})
+  };
+  return {beans,brews};
+}
+const DEMO=buildDemo();
+const isEmptyReal=()=>!Object.keys(S.beans).length&&!Object.keys(S.brews).length;
+const isDemo=()=>!demoOff&&isEmptyReal();
+const D=()=>isDemo()?DEMO:S;
+function leaveDemo(){demoOff=true;try{localStorage.setItem(LS_DEMO,'1');}catch(e){}}
+/* =====================================================================
+   画面共通
+   ===================================================================== */
+let TAB='log';
+function go(tab){
+  TAB=tab;
+  $$('.view').forEach(v=>{v.hidden=v.id!=='v-'+tab;});
+  $$('#nav button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  $('.gear').classList.toggle('on',tab==='set');
+  $('.app').dataset.view=tab;
+  $('#fab-t').textContent=formOpen?'記録を続ける':'新しく記録';
+  setNavH();
+  const v=$('#v-'+tab);v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');
+  clearTimeout(go.t);go.t=setTimeout(()=>v.classList.remove('enter'),1400);
+  renderTab(tab);window.scrollTo(0,0);
+}
+function renderTab(t){
+  if(t==='log')renderLog();else if(t==='beans')renderBeans();else if(t==='stats')renderStats();else if(t==='guide')renderGuide();else if(t==='set')renderSettings();
+  $('#demo').hidden=!(isDemo()&&(t==='log'||t==='stats'));
+}
+function renderAll(){fillBeanSelects();renderTab(TAB);if(TAB!=='form')refreshDatalists();}
+let toastT;
+function toast(msg){const el=$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},2600);}
+function tagChip(k){const t=TAGS[k];return t?'<span class="chip" style="--h:'+t.h+'">'+esc(t.ja)+'</span>':'';}
+function methodName(m){return (METHODS[m]||{ja:'?'}).ja;}
+function badgeHtml(label,s){return '<span class="badge '+s+'">'+esc(label)+'</span>';}
+let sheetPushed=false,lastFocus=null;
+function openSheet(html){
+  lastFocus=document.activeElement;
+  const b=$('#sheet-body');b.innerHTML=html;$('#sheet').hidden=false;b.scrollTop=0;
+  b.setAttribute('tabindex','-1');try{b.focus({preventScroll:true});}catch(e){}
+  document.body.style.overflow='hidden';
+  /* 単体版は「戻る」操作でシートを閉じられるよう履歴を積む(Artifact 内では使わない) */
+  if(!window.claude&&!sheetPushed){try{history.pushState({sheet:1},'');sheetPushed=true;}catch(e){}}
+}
+function closeSheet(fromPop){
+  if($('#sheet').hidden)return;
+  $('#sheet').hidden=true;$('#sheet-body').innerHTML='';document.body.style.overflow='';
+  if(fromPop===true)sheetPushed=false;
+  else if(sheetPushed){sheetPushed=false;try{history.back();}catch(e){}}
+  try{if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});}catch(e){}
+}
+window.addEventListener('popstate',()=>{if(!$('#sheet').hidden)closeSheet(true);});
+/* =====================================================================
+   ログ
+   ===================================================================== */
+const LOG_PAGE=100;
+const F={q:'',bean:'',method:'',sort:'new',fav:false,limit:LOG_PAGE};
+function beanLabel(id){const b=D().beans[id];return b?b.name:'(豆未選択)';}
+function filteredBrews(){
+  let list=Object.values(D().brews);
+  const q=F.q.trim().toLowerCase();
+  if(F.bean)list=list.filter(b=>b.beanId===F.bean);
+  if(F.fav)list=list.filter(b=>b.fav);
+  if(F.method)list=list.filter(b=>b.method===F.method);
+  if(q)list=list.filter(b=>{
+    const hay=[beanLabel(b.beanId),b.notes,b.gear,b.grinder,methodName(b.method)].concat((b.tags||[]).map(k=>TAGS[k]?TAGS[k].ja:'')).join(' ').toLowerCase();
+    return hay.indexOf(q)>-1;
+  });
+  const ey=b=>{const r=calc(b);return r.ey==null?-1:r.ey;};
+  const sorts={new:(a,b)=>b.ts<a.ts?-1:1,old:(a,b)=>a.ts<b.ts?-1:1,rate:(a,b)=>(b.rating||0)-(a.rating||0)||(b.ts<a.ts?-1:1),ey:(a,b)=>ey(b)-ey(a)};
+  return list.sort(sorts[F.sort]||sorts.new);
+}
+/* 「今日」「昨日」など、日付の相対表示 */
+function relDay(ts){
+  const n=daysBetween(ts.slice(0,10),todayStr());
+  return n===0?'今日':n===1?'昨日':n===2?'一昨日':(n!=null&&n>2&&n<=6)?n+'日前':fmtDate(ts).a;
+}
+/* ホームの「前回」カード: ワンタップで同じレシピを淹れる */
+function renderHero(){
+  const el=$('#hero'),b=Object.values(D().brews).sort((x,y)=>y.ts<x.ts?-1:1)[0];
+  if(!b){
+    el.innerHTML='<div class="hero empty-hero"><h2>最初の一杯を記録しましょう</h2><p>粉量・湯量・湯温を入れるだけ。味は後から足せます。</p><button type="button" class="btn pri lg" data-act="new-brew">新しく記録</button></div>';
+    return;
+  }
+  const bean=D().beans[b.beanId],r=calc(b),g=golden(b,r);
+  const recipe=[fmt(b.dose,1)+' g → '+fmt(b.water,0)+' g',r.ratio?'1:'+fmt(r.ratio,1):null,b.temp!=null?fmt(b.temp,0)+'℃':null,b.time!=null?fmtTime(b.time):null].filter(Boolean).join(' · ');
+  const badges=[];
+  if(r.ey!=null)badges.push(badgeHtml('EY '+fmt(r.ey,1)+'%'+(r.est?'*':''),g?band(r.ey,STD.eyMin,STD.eyMax):'na'));
+  const tag=(b.tags||[]).slice(0,2).map(tagChip).join('');
+  el.innerHTML='<div class="hero">'
+    +'<button type="button" class="hero-top row-reset" data-act="open-brew" data-id="'+esc(b.id)+'"><div><div class="eyebrow">前回 · '+esc(relDay(b.ts)+' '+b.ts.slice(11,16))+'</div><div class="hero-name">'+esc(bean?bean.name:'(豆未選択)')+'</div></div><div class="hero-score">'+(b.rating||'–')+'</div></button>'
+    +'<div class="hero-recipe">'+esc(recipe)+'</div>'
+    +((badges.length||tag)?'<div class="hero-badges">'+badges.join('')+tag+'</div>':'')
+    +(isDemo()?'<button type="button" class="btn pri lg" data-act="start-real">自分の記録を始める</button>':'<button type="button" class="btn pri lg" data-act="dup-brew" data-id="'+esc(b.id)+'">同じレシピで淹れる</button>')
+    +'</div>';
+}
+function renderLog(){
+  const sel=(id,opts,val,first)=>{$(id).innerHTML='<option value="">'+first+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]===val?' selected':'')+'>'+esc(o[1])+'</option>').join('');};
+  sel('#fb',Object.values(D().beans).map(b=>[b.id,b.name]),F.bean,'全ての豆');
+  sel('#fm',Object.keys(METHODS).map(k=>[k,METHODS[k].ja]),F.method,'全抽出法');
+  const filtering=!!(F.q.trim()||F.bean||F.method||F.fav);
+  $('#find').hidden=!filtering&&Object.keys(D().brews).length<6;
+  renderHero();renderSummary();renderLogList();
+}
+function renderSummary(){
+  const all=Object.values(D().brews),ym=nowLocal().slice(0,7);
+  const mon=all.filter(b=>(b.ts||'').slice(0,7)===ym);
+  const rated=mon.map(b=>b.rating).filter(x=>x>0);
+  const costs=mon.map(b=>brewCost(b,D().beans[b.beanId])).filter(x=>x!=null);
+  const parts=['<span>今月 <b data-n="'+mon.length+'">'+mon.length+'</b> 杯</span>'];
+  if(rated.length)parts.push('<span>平均評価 <b data-n="'+mean(rated).toFixed(1)+'" data-d="1">'+fmt(mean(rated),1)+'</b></span>');
+  if(costs.length)parts.push('<span>平均コスト <b data-n="'+Math.round(mean(costs))+'" data-p="¥">'+yen(mean(costs))+'</b>/杯</span>');
+  $('#log-sum').innerHTML=parts.join('');runCounts($('#log-sum'));
+  /* バックアップの案内(実データが5件以上で、14日以上書き出していない場合) */
+  const bk=$('#bk'),last=S.settings.lastBackup||0,real=Object.keys(S.brews).length;
+  const days=last?Math.floor((Date.now()-last)/864e5):null;
+  const need=!isDemo()&&real>=5&&(days==null||days>=14);
+  bk.hidden=!need;
+  if(need)$('#bk-t').textContent=days==null?'まだバックアップがありません。端末のデータが消えても戻せるよう、JSON を書き出してください。':'最後のバックアップから '+days+' 日経っています。';
+}
+function renderLogList(){
+  const box=$('#log-list'),filtering=!!(F.q.trim()||F.bean||F.method||F.fav);
+  let list=filteredBrews();
+  if(!filtering&&F.sort==='new')list=list.slice(1);          /* 最新の 1 件は「前回」カードに出ている */
+  $('#ff').setAttribute('aria-pressed',F.fav);
+  $('#list-head').hidden=!filtering&&!list.length;
+  if(!list.length){
+    box.innerHTML=filtering?'<div class="empty"><p><b>条件に合う記録がありません</b></p></div>':'';
+    return;
+  }
+  const shown=list.slice(0,F.limit);
+  box.innerHTML=shown.map((b,i)=>{
+    const bean=D().beans[b.beanId],r=calc(b),g=golden(b,r),d=fmtDate(b.ts);
+    const recipe=[fmt(b.dose,1)+' g → '+fmt(b.water,0)+' g',r.ratio?'1:'+fmt(r.ratio,1):null,b.temp!=null?fmt(b.temp,0)+'℃':null,b.time!=null?fmtTime(b.time):null].filter(Boolean).join(' · ');
+    const badges=[];
+    if(r.ey!=null)badges.push(badgeHtml('EY '+fmt(r.ey,1)+'%'+(r.est?'*':''),g?band(r.ey,STD.eyMin,STD.eyMax):'na'));
+    if(b.tds!=null)badges.push(badgeHtml('TDS '+fmt(b.tds,2),g?band(b.tds,STD.tdsMin,STD.tdsMax):'na'));
+    const cs=cupScore(b.cup);if(cs&&cs.complete)badges.push(badgeHtml('SCA '+fmt(cs.score,2),'na'));
+    const tags=(b.tags||[]).slice(0,4).map(tagChip).join('');
+    return '<button type="button" class="row" style="--i:'+i+'" data-act="open-brew" data-id="'+esc(b.id)+'">'
+      +'<div class="d"><b>'+esc(d.a)+'</b>'+esc(d.b)+'</div>'
+      +'<div><div class="t">'+esc(bean?bean.name:'(豆未選択)')+'<small>'+esc(methodName(b.method))+'</small>'+(b.fav?'<span class="star" aria-label="お気に入り">★</span>':'')+'</div><div class="rc">'+esc(recipe)+'</div></div>'
+      +'<div class="rt">'+(b.rating?b.rating:'–')+'<small>/ 9</small></div>'
+      +((badges.length||tags)?'<div class="meta">'+badges.join('')+tags+'</div>':'')
+      +'</button>';
+  }).join('')+(list.length>shown.length?'<div class="btns" style="justify-content:center;padding:16px 0"><button type="button" class="btn" data-act="more">さらに表示(残り '+(list.length-shown.length)+' 件)</button></div>':'');
+}
+
+/* 詳細シート */
+function pourChart(b){
+  const p=(b.pours||[]).slice().sort((x,y)=>x.t-y.t);if(!p.length)return '';
+  const W=320,H=140,L=34,R=10,T=12,B=26;
+  const tmax=Math.max.apply(null,p.map(x=>x.t).concat([b.time||0,30])),wmax=Math.max.apply(null,p.map(x=>x.w).concat([b.water||0]));
+  const X=t=>L+(W-L-R)*t/tmax,Y=w=>H-B-(H-B-T)*w/wmax;
+  const pts=[[0,0]].concat(p.map(x=>[x.t,x.w]));
+  let path='M'+X(0).toFixed(1)+' '+Y(0).toFixed(1);
+  for(let i=1;i<pts.length;i++){path+=' L'+X(pts[i][0]).toFixed(1)+' '+Y(pts[i-1][1]).toFixed(1)+' L'+X(pts[i][0]).toFixed(1)+' '+Y(pts[i][1]).toFixed(1);}
+  const endT=Math.max(b.time||0,p[p.length-1].t);
+  if(endT>p[p.length-1].t)path+=' L'+X(endT).toFixed(1)+' '+Y(p[p.length-1].w).toFixed(1);
+  const hasValve=p.some(x=>x.v);
+  let shade='';
+  if(hasValve){p.forEach((x,i)=>{if(x.v!=='c')return;const t1=i<p.length-1?p[i+1].t:endT;if(t1>x.t)shade+='<rect class="vc" x="'+X(x.t).toFixed(1)+'" y="'+T+'" width="'+(X(t1)-X(x.t)).toFixed(1)+'" height="'+(H-B-T)+'"/>';});}
+  const yt=[0,Math.round(wmax/2),Math.round(wmax)];
+  return '<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="注湯の累計グラフ">'
+    +yt.map(v=>'<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-4)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>').join('')
+    +shade
+    +'<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'"/>'
+    +[0,0.5,1].map(f=>'<text x="'+X(tmax*f)+'" y="'+(H-8)+'" text-anchor="'+(f===0?'start':f===1?'end':'middle')+'">'+fmtTime(tmax*f)+'</text>').join('')
+    +'<path class="line" pathLength="1" d="'+path+'"/>'
+    +pts.slice(1).map((q,i)=>'<circle class="dot" style="--d:'+(0.5+i*0.12).toFixed(2)+'s" cx="'+X(q[0]).toFixed(1)+'" cy="'+Y(q[1]).toFixed(1)+'" r="3.5"/>').join('')
+    +'</svg>'+(hasValve?'<div class="legend"><span><i style="background:var(--accent);opacity:.3;border-radius:2px"></i>バルブ閉(浸漬)</span><span>白地=開(ドリップ)</span></div>':'')+'</div>';
+}
+function openBrew(id){
+  const b=D().brews[id];if(!b)return;
+  const bean=D().beans[b.beanId],r=calc(b),g=golden(b,r),d=fmtDate(b.ts),demo=isDemo();
+  const cost=brewCost(b,bean);
+  const rest=bean&&bean.roastDate?daysBetween(bean.roastDate,b.ts):null;
+  const kv=[];
+  const add=(k,v)=>{if(v!=null&&v!=='')kv.push('<dt>'+k+'</dt><dd>'+v+'</dd>');};
+  add('抽出法',esc(methodName(b.method)));add('挽き目',esc(grindText(b)));
+  add('粉量 / 湯量',fmt(b.dose,1)+' g / '+fmt(b.water,0)+' g'+(r.ratio?'(1:'+fmt(r.ratio,1)+')':''));
+  add('湯温',b.temp!=null?fmt(b.temp,1)+' ℃':'');add('抽出時間',b.time!=null?fmtTime(b.time):'');
+  add('焙煎後日数',rest!=null?rest+' 日':'');add('このカップの豆代',cost!=null?yen(cost):'');
+  let diag='';
+  if(g){
+    diag='<div class="sec"><h3>Golden Cup 基準</h3><div class="diag" style="margin-top:0"><table>'+g.map(x=>'<tr><th>'+x.k+'</th><td>'+esc(x.v)+'</td><td class="std">'+x.std+'</td><td class="st-'+x.s+'">'+SYM[x.s]+'</td></tr>').join('')+'</table>'
+      +(r.est?'<p class="hint">* 抽出液量が未入力のため推定値(湯量 − 粉量×2)で計算。</p>':'')
+      +'<p class="adv">'+esc(advice(b,r))+'</p></div></div>';
+  }else if(r.ey!=null){
+    diag='<div class="sec"><h3>計測値</h3><p class="mono">TDS '+fmt(b.tds,2)+' % · EY '+fmt(r.ey,1)+' %'+(r.est?'*':'')+'</p><p class="hint">この抽出法は Golden Cup 基準の対象外のため、判定は行いません。</p></div>';
+  }
+  const cs=cupScore(b.cup);let cup='';
+  if(cs&&cs.complete){
+    cup='<div class="sec"><h3>SCA カッピング</h3><p class="mono" style="margin:0">'+fmt(cs.sum,2)+(cs.def?' − 欠点 '+cs.def:'')+' = <b>'+fmt(cs.score,2)+'</b> 点(<span style="font-family:var(--font-body)">'+esc(cs.grade)+'</span>)</p>'
+      +'<dl class="kv" style="margin-top:8px">'+CUP_ATTR.concat(CUP_CUPS).map(a=>'<dt>'+a[1]+'</dt><dd>'+fmt(b.cup[a[0]],2)+'</dd>').join('')+'</dl></div>';
+  }
+  const steps=(b.pours||[]).length?'<div class="sec"><h3>注湯</h3>'+pourChart(b)+'<ul class="steps">'+b.pours.map((p,i)=>'<li><span>'+fmtTime(p.t)+(p.v?'<span class="vtag '+p.v+'">'+(p.v==='c'?'閉':'開')+'</span>':'')+'</span><span>'+fmt(p.w,0)+' g'+(i?'(+'+fmt(p.w-b.pours[i-1].w,0)+')':'')+'</span></li>').join('')+'</ul></div>':'';
+  const tags=(b.tags||[]).length?'<div class="chips" style="margin-top:10px">'+b.tags.map(tagChip).join('')+'</div>':'';
+  const acts=demo?'<div class="btns"><button class="btn" data-act="close">閉じる</button></div>'
+    :'<div class="btns"><button class="btn pri" data-act="dup-brew" data-id="'+esc(id)+'">同じレシピで淹れる</button><button class="btn" data-act="fav" data-id="'+esc(id)+'">'+(b.fav?'★ お気に入り解除':'☆ お気に入り')+'</button><button class="btn" data-act="edit-brew" data-id="'+esc(id)+'">編集</button><button class="btn danger" data-act="del-brew" data-id="'+esc(id)+'">削除</button><button class="btn ghost" data-act="close">閉じる</button></div>';
+  openSheet('<div class="sheet-head"><div><div class="eyebrow">'+esc(d.a+' '+d.b)+'</div><h2>'+esc(bean?bean.name:'(豆未選択)')+'</h2></div><div class="big-ratio">'+(b.rating?b.rating:'–')+'<small>/ 9</small></div></div>'
+    +'<dl class="kv">'+kv.join('')+'</dl>'+tags+diag+steps+cup
+    +(b.notes?'<div class="sec"><h3>メモ</h3><p style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(b.notes)+'</p></div>':'')
+    +'<div style="margin-top:22px">'+acts+'</div>');
+}
+/* =====================================================================
+   記録フォーム
+   ===================================================================== */
+let formOpen=false,formId=null,formRating=0,formPours=[],formTags=new Set(),pickCat='';
+const timer={run:false,t0:0,acc:0,iv:null,wl:null};
+const elapsed=()=>timer.acc+(timer.run?(performance.now()-timer.t0)/1000:0);
+
+const grindText=b=>[b.grinder,b.grind].filter(Boolean).join(' ');
+function initForm(){
+  $('#f-method').innerHTML=Object.keys(METHODS).map(k=>'<option value="'+k+'">'+METHODS[k].ja+'</option>').join('');
+  $('#rate').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" data-act="rate" data-n="'+n+'" aria-pressed="false">'+n+'</button>').join('');
+  $('#ratio-chips').innerHTML=[15,16,16.5,17,18].map(n=>'<button type="button" class="chip" data-act="ratio" data-n="'+n+'" style="--h:195">1:'+n+'</button>').join('');
+  const opt=(vals,fmtv)=>vals.map(v=>'<option value="'+v+'">'+fmtv(v)+'</option>').join('');
+  const scale=[];for(let v=10;v>=6;v-=0.25)scale.push(v);
+  const cupSel=(a,vals,f)=>'<div class="field"><label for="c-'+a[0]+'">'+a[1]+'</label><select id="c-'+a[0]+'" data-cup="1"><option value="">–</option>'+opt(vals,f)+'</select></div>';
+  $('#cup-grid').innerHTML=CUP_ATTR.map(a=>cupSel(a,scale,v=>v.toFixed(2))).join('')+CUP_CUPS.map(a=>cupSel(a,[10,8,6,4,2,0],v=>v)).join('');
+  ['taint','fault'].forEach(k=>{const el=$('#c-'+k);el.innerHTML=opt([0,1,2,3,4,5],v=>v);el.dataset.cup='1';});
+}
+function fillBeanSelects(sel){
+  const cur=sel!=null?sel:$('#f-bean').value;
+  const beans=Object.values(D().beans).filter(b=>!b.archived||b.id===cur).sort((a,b)=>(b.boughtDate||'')<(a.boughtDate||'')?-1:1);
+  $('#f-bean').innerHTML='<option value="">(豆を選択しない)</option>'+beans.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');
+  $('#f-bean').value=cur||'';
+}
+function refreshDatalists(){
+  const grinds=Array.from(new Set(Object.values(D().brews).map(grindText).filter(Boolean)));
+  $('#dl-grind').innerHTML=grinds.map(v=>'<option value="'+esc(v)+'">').join('');
+}
+function openForm(b,opts){
+  opts=opts||{};
+  if(isDemo()){leaveDemo();renderAll();}
+  const v=b||{},edit=!!opts.keepId;
+  formPlan=[];formId=edit?b.id:null;
+  $('#form-title').textContent=edit?'記録を編集':(opts.recipe?'レシピから記録':(b?'同じレシピで記録':'新しい記録'));
+  const set=(id,val)=>{$('#'+id).value=val==null?'':val;};
+  set('f-ts',edit?v.ts:nowLocal());set('f-method',v.method||'v60');fillBeanSelects(v.beanId||'');
+  set('f-dose',v.dose);set('f-water',v.water);set('f-temp',v.temp!=null?v.temp:S.settings.temp);
+  set('f-time',edit||opts.keepTime?fmtTime(v.time).replace('–',''):'');
+  set('f-grind',grindText(v));
+  set('f-tds',edit?v.tds:'');set('f-yield',edit?v.yield:'');
+  set('f-notes',edit?v.notes:(opts.recipe?'レシピ: '+v.name:''));
+  formRating=edit?(v.rating||0):0;
+  formTags=new Set(edit?(v.tags||[]):[]);
+  formPours=(v.pours||[]).map(p=>({t:p.t,w:p.w,v:p.v}));
+  const c=(edit&&v.cup)||{};
+  $$('#cup-grid select').forEach(s=>{const x=c[s.id.slice(2)];s.value=x!=null?String(x):'';});
+  set('c-taint',c.taint||0);set('c-fault',c.fault||0);
+  timerReset();pickCat='';
+  formValve=formPours.length&&formPours[0].v?formPours[0].v:(v.method==='switch'?'c':'o');
+  $('#opt-timer').open=v.method==='switch'||formPours.length>0;
+  $('#opt-meas').open=edit&&v.tds!=null;
+  renderRate();renderPicker();renderSteps();updateDiag();updateCup();
+  simReset();simSync();syncMethodUI();
+  formOpen=true;go('form');
+}
+function renderRate(){$$('#rate button').forEach(b=>{const on=+b.dataset.n===formRating;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});}
+function renderPicker(){
+  $('#tag-cats').innerHTML=WHEEL.map(c=>{
+    const n=Array.from(formTags).filter(k=>k.indexOf(c.id+'.')===0).length;
+    return '<button type="button" class="cat'+(pickCat===c.id?' on':'')+'" style="--h:'+c.h+'" data-act="cat" data-cat="'+c.id+'" aria-expanded="'+(pickCat===c.id)+'">'+esc(c.ja)+(n?'<b>'+n+'</b>':'')+'</button>';
+  }).join('');
+  const cat=WHEEL.find(c=>c.id===pickCat);
+  const chipBtn=(key,ja,h)=>'<button type="button" class="chip'+(formTags.has(key)?' on':'')+'" style="--h:'+h+'" data-act="tag" data-key="'+key+'" aria-pressed="'+formTags.has(key)+'">'+esc(ja)+'</button>';
+  $('#tag-panel').innerHTML=cat?cat.g.map(g=>'<div class="grp">'+(g.kids.length?'<div class="grp-t">'+esc(g.ja)+'</div>':'')+'<div class="chips">'+(g.kids.length?g.kids.map(k=>chipBtn(k.key,k.ja,cat.h)).join(''):chipBtn(g.key,g.ja,cat.h))+'</div></div>').join(''):'';
+  $('#tag-sel').innerHTML=Array.from(formTags).map(tagChip).join('');
+  $('#tag-n').textContent=formTags.size?formTags.size+' 件':'';
+}
+function renderSteps(){
+  $('#steps').innerHTML=formPours.map((p,i)=>'<li><span>'+fmtTime(p.t)+(p.v?'<span class="vtag '+p.v+'">'+(p.v==='c'?'閉':'開')+'</span>':'')+' → '+fmt(p.w,0)+' g'+(i?'(+'+fmt(p.w-formPours[i-1].w,0)+')':'')+'</span><button type="button" class="btn sm ghost" data-act="p-del" data-i="'+i+'" aria-label="この工程を削除">削除</button></li>').join('');
+}
+function formData(){
+  const g=id=>$('#'+id).value,n=id=>num(g(id));
+  const b={id:formId||uid(),ts:g('f-ts')||nowLocal(),beanId:g('f-bean'),method:g('f-method'),grind:g('f-grind').trim(),grinder:'',
+    dose:n('f-dose'),water:n('f-water'),temp:n('f-temp'),time:parseTime(g('f-time')),pours:formPours.slice(),
+    tds:n('f-tds'),yield:n('f-yield'),rating:formRating,tags:Array.from(formTags),notes:g('f-notes').trim()};
+  const c={};let any=false;
+  $$('#cup-grid select').forEach(s=>{if(s.value!==''){c[s.id.slice(2)]=Number(s.value);any=true;}});
+  const t=+g('c-taint'),f=+g('c-fault');
+  if(any||t||f){c.taint=t;c.fault=f;b.cup=c;}
+  return b;
+}
+function updateDiag(){
+  const b=formData(),r=calc(b),g=golden(b,r);
+  $('#ratio-out').textContent=r.ratio?'1:'+fmt(r.ratio,1)+' · '+fmt(r.gpl,1)+' g/L':'';
+  $('#meas-s').textContent=r.ey!=null?'EY '+fmt(r.ey,1)+'%':'';
+  let html='';
+  if(g){
+    const rows=g.filter(x=>x.s!=='na');
+    if(rows.length)html+='<table>'+rows.map(x=>'<tr><th>'+x.k+'</th><td>'+esc(x.v)+'</td><td class="std">'+x.std+'</td><td class="st-'+x.s+'">'+SYM[x.s]+'</td></tr>').join('')+'</table>';
+    if(r.est)html+='<p class="hint">* 抽出液量が空のため、湯量 − 粉量×2 で推定</p>';
+    const a=advice(b,r);if(a)html+='<p class="adv">'+esc(a)+'</p>';
+  }else if(r.ey!=null)html='<p class="hint">この抽出法は判定対象外です(抽出率 '+fmt(r.ey,1)+'%)</p>';
+  $('#diag').innerHTML=html;
+}
+function updateCup(){
+  const c=formData().cup,cs=cupScore(c);
+  $('#cup-s').textContent=cs&&cs.complete?fmt(cs.score,2)+' 点':'';
+  $('#cup-tot').textContent=!c?'':!cs.complete?'10 項目すべて入れると合計を表示します':'合計 '+fmt(cs.sum,2)+(cs.def?' − 欠点 '+cs.def:'')+' = '+fmt(cs.score,2)+' 点 / '+cs.grade;
+}
+/* タイマー */
+function tickClock(){
+  const e=elapsed();$('#clock').textContent=Math.floor(e/60)+':'+pad(Math.floor(e%60))+'.'+Math.floor((e*10)%10);
+  updatePlan(e);
+}
+function timerToggle(){
+  if(!timer.run){
+    if(timer.acc===0&&formPours.length){formPlan=formPours.slice();formPours=[];planFired.clear();renderSteps();simReset();simSync();}
+    timer.run=true;timer.t0=performance.now();$('#t-go').textContent='停止';
+    timer.iv=setInterval(tickClock,100);vizKick();
+    try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{timer.wl=l;}).catch(()=>{});}catch(e){}
+  }else{
+    timer.acc=elapsed();timer.run=false;clearInterval(timer.iv);$('#t-go').textContent='再開';
+    try{if(timer.wl){timer.wl.release();timer.wl=null;}}catch(e){}
+    $('#f-time').value=fmtTime(timer.acc);tickClock();updateDiag();
+  }
+}
+function timerReset(){
+  if(formPlan.length&&!formPours.length){formPours=formPlan.slice();renderSteps();}
+  formPlan=[];planFired.clear();if($('#plan-next'))$('#plan-next').hidden=true;
+  timer.run=false;timer.acc=0;clearInterval(timer.iv);
+  try{if(timer.wl){timer.wl.release();timer.wl=null;}}catch(e){}
+  $('#t-go').textContent='スタート';$('#clock').textContent='0:00.0';$('#ps-w').value='';simReset();simSync();if($('#viz'))vizRender();
+}
+function addPour(){
+  const w=num($('#ps-w').value),t=elapsed();
+  if(w==null){toast('注湯後の累計 g を入れてください');return;}
+  if(t<=0){toast('先にタイマーを始めてください');return;}
+  const st={t:Math.round(t),w:w};if(isSwitch())st.v=formValve;
+  formPours.push(st);formPours.sort((x,y)=>x.t-y.t);
+  $('#ps-w').value='';if(!(num($('#f-water').value)>=w))$('#f-water').value=w;
+  renderSteps();updateDiag();simSync();vizKick();
+}
+/* ---- ブリュー・ビジュアライザ(注湯とバルブの動きの目安) ---- */
+const sim={poured:0,served:0,raf:0,last:0};
+let formValve='c',formPlan=[];const planFired=new Set();
+function updatePlan(e){
+  const el=$('#plan-next');if(!el)return;
+  if(!formPlan.length){el.hidden=true;return;}
+  const nx=formPlan.find(p=>p.t>e-0.4);el.hidden=false;
+  if(!nx){el.textContent='ガイドの工程は完了です。落ちきるまで待ちます';el.classList.remove('now');return;}
+  const dt=Math.max(0,nx.t-e);
+  el.innerHTML='次 <b>'+fmtTime(nx.t)+'</b>('+(dt<1?'いま':'あと '+Math.ceil(dt)+' 秒')+') → '+nx.w+' g'+(nx.v?(nx.v==='c'?' / バルブ閉':' / バルブ開'):'');
+  el.classList.toggle('now',dt<3);
+  if(dt<=0.25&&!planFired.has(nx.t)){planFired.add(nx.t);try{if(navigator.vibrate)navigator.vibrate(150);}catch(x){}}
+}
+function isSwitch(){return $('#f-method').value==='switch';}
+function valveClosed(){return isSwitch()&&formValve==='c';}
+function simReset(){sim.poured=0;sim.served=0;}
+function simSync(){sim.poured=formPours.length?formPours[formPours.length-1].w:0;if(sim.served>sim.poured)sim.served=sim.poured;}
+function vizRender(){
+  const maxW=Math.max(num($('#f-water').value)||0,sim.poured,150);
+  const held=STD.retention*(num($('#f-dose').value)||0);
+  const inD=Math.max(0,sim.poured-sim.served);
+  const fD=Math.min(1,inD/(maxW*0.55)),fS=Math.min(1,sim.served/maxW);
+  const dh=(88-18)*fD;$('#viz-dw').setAttribute('y',88-dh);$('#viz-dw').setAttribute('height',dh+1);
+  const sh=(170-122)*fS;$('#viz-sw').setAttribute('y',170-sh);$('#viz-sw').setAttribute('height',sh+1);
+  $('#viz-g').textContent=Math.round(sim.served)+' g';
+  const open=!valveClosed();
+  $('#viz-ball').classList.toggle('open',open);
+  $('#viz-st').setAttribute('opacity',open&&inD-held>0.5?'0.95':'0');
+}
+function vizStep(dt){
+  if(valveClosed())return;
+  const held=STD.retention*(num($('#f-dose').value)||0),D=sim.poured-sim.served-held;
+  if(D>0)sim.served=Math.min(sim.poured,sim.served+Math.min(D,D*dt/10+1.4*dt));
+}
+function vizLoop(ts){
+  const dt=sim.last?Math.min(0.1,(ts-sim.last)/1000):0.016;sim.last=ts;
+  vizStep(dt);vizRender();
+  const held=STD.retention*(num($('#f-dose').value)||0);
+  if(timer.run||(!valveClosed()&&sim.poured-sim.served-held>0.5))sim.raf=requestAnimationFrame(vizLoop);else{sim.raf=0;sim.last=0;}
+}
+function vizKick(){vizRender();if(!sim.raf)sim.raf=requestAnimationFrame(vizLoop);}
+function renderValve(){
+  const sw=isSwitch();$('#valve-row').hidden=!sw;
+  $$('#valve-row button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===formValve));
+}
+function syncMethodUI(){renderValve();vizRender();}
+function setValve(v){
+  formValve=v;renderValve();
+  if(timer.run&&isSwitch()){formPours.push({t:Math.round(elapsed()),w:sim.poured,v:v});formPours.sort((a,b)=>a.t-b.t);renderSteps();}
+  vizKick();
+}
+function validBrew(b){
+  if(!(b.dose>0&&b.water>0))return '粉量と湯量を入力してください';
+  if(b.dose>LIM.dose||b.water>LIM.water)return '粉量は '+LIM.dose+' g、湯量は '+LIM.water+' g まで入力できます';
+  if(b.temp!=null&&(b.temp<0||b.temp>100))return '湯温は 0〜100 ℃ で入力してください';
+  if(b.tds!=null&&(b.tds<0||b.tds>LIM.tds))return 'TDS は 0〜'+LIM.tds+' % で入力してください';
+  if(b.yield!=null&&(b.yield<0||b.yield>LIM.water))return '抽出液量が大きすぎます';
+  if(b.time!=null&&(b.time<0||b.time>LIM.time))return '抽出時間は 24 時間以内で入力してください';
+  return '';
+}
+function saveBrew(){
+  if(!formOpen)return;                       /* 連打による二重保存を防ぐ */
+  const b=Object.assign({},S.brews[formId]||{},formData()),err=validBrew(b);
+  if(err){toast(err);return;}
+  if(!b.createdAt)b.createdAt=Date.now();
+  formOpen=false;put('brew',b);toast('保存しました');
+  F.bean='';F.method='';F.q='';F.limit=LOG_PAGE;go('log');
+}
+/* =====================================================================
+   豆
+   ===================================================================== */
+function beanStats(id){
+  const brews=Object.values(D().brews).filter(b=>b.beanId===id);
+  const used=brews.reduce((a,b)=>a+(b.dose||0),0),bean=D().beans[id];
+  const rated=brews.filter(b=>b.rating>0);
+  const best=rated.slice().sort((a,b)=>b.rating-a.rating||(b.ts<a.ts?-1:1))[0]||null;
+  return {brews,used,remain:bean&&bean.weight>0?bean.weight-used:null,avg:mean(rated.map(b=>b.rating)),best,
+    eyAvg:mean(brews.map(b=>calc(b).ey).filter(x=>x!=null)),costAvg:mean(brews.map(b=>brewCost(b,bean)).filter(x=>x!=null))};
+}
+function roastLabel(n){const r=ROAST.find(x=>x[0]===n);return r?r[1]+'(#'+n+')':'';}
+const BV={sub:'mine',type:'',maker:'',q:'',sort:'def'};
+const CAT_TYPES=[['','すべて'],['豆','豆'],['粉','粉'],['ドリップバッグ','ドリップ'],['インスタント','インスタント']];
+function renderBeans(){
+  $('#v-beans').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px"><h2>豆</h2>'+(BV.sub==='mine'?'<button class="btn pri sm" data-act="bean-new">＋豆を登録</button>':'')+'</div>'
+    +'<div class="subnav"><div class="seg">'+[['mine','マイ豆'],['cat','メーカーカタログ']].map(x=>'<button type="button" data-act="beans-sub" data-s="'+x[0]+'" aria-pressed="'+(BV.sub===x[0])+'">'+x[1]+'</button>').join('')+'</div></div><div id="beans-body"></div>';
+  if(BV.sub==='mine')renderMine();else renderCatalog();
+}
+function renderMine(){
+  const list=Object.values(D().beans).sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||((b.boughtDate||'')<(a.boughtDate||'')?-1:1));
+  let html='';
+  if(!list.length){html+='<div class="empty"><p><b>豆が登録されていません</b></p><p>「＋豆を登録」か、メーカーカタログから追加します。</p></div>';}
+  html+=list.map((b,i)=>{
+    const st=beanStats(b.id),pct=b.weight>0&&st.remain!=null?Math.max(0,Math.min(100,st.remain/b.weight*100)):null;
+    const sub=[b.origin,b.region,b.process,roastLabel(b.roast)].filter(Boolean).join(' · ');
+    const rest=b.roastDate?daysBetween(b.roastDate,nowLocal()):null;
+    return '<button type="button" class="bean" style="--i:'+i+'" data-act="open-bean" data-id="'+esc(b.id)+'"><div class="t">'+esc(b.name)+(b.archived?' <span class="chip">アーカイブ</span>':'')+'</div>'
+      +'<div class="r">'+(st.avg!=null?'★'+fmt(st.avg,1):'')+'<br>'+st.brews.length+' 杯</div>'
+      +'<div class="s">'+esc(sub||'詳細未入力')+(rest!=null?' · 焙煎後 '+rest+' 日':'')+(b.price>0&&b.weight>0?' · ¥'+fmt(b.price/b.weight,1)+'/g':'')+'</div>'
+      +(pct!=null?'<div style="grid-column:1/-1"><div class="s mono">残り約 '+fmt(Math.max(0,st.remain),0)+' g / '+b.weight+' g</div><div class="bar"><i style="width:'+pct+'%"></i></div></div>':'')
+      +'</button>';
+  }).join('');
+  $('#beans-body').innerHTML=html;
+}
+function renderCatalog(){
+  const makers=MAKERS.filter(m=>CATALOG.some(c=>c.maker===m&&(!BV.type||c.type===BV.type)));
+  if(BV.maker&&makers.indexOf(BV.maker)<0)BV.maker='';
+  const chip=(act,attr,val,label,on)=>'<button type="button" class="chip'+(on?' on':'')+'" style="--h:195" data-act="'+act+'" '+attr+'="'+esc(val)+'" aria-pressed="'+on+'">'+esc(label)+'</button>';
+  $('#beans-body').innerHTML='<p class="lede">公式ページ等から '+AS_OF+' に取得。税込価格は店舗や時期で変わります。Agtron は表記からの目安です。</p>'
+    +'<div class="chips scroll" style="margin-bottom:8px">'+CAT_TYPES.map(t=>chip('cat-type','data-t',t[0],t[1],BV.type===t[0])).join('')+'</div>'
+    +'<div class="chips scroll" style="margin-bottom:12px">'+chip('cat-maker','data-m','','すべての会社',BV.maker==='')+makers.map(m=>chip('cat-maker','data-m',m,m,BV.maker===m)).join('')+'</div>'
+    +'<div class="grid g2" style="margin-bottom:6px"><div class="field"><label for="cq">検索</label><input type="search" id="cq" value="'+esc(BV.q)+'" placeholder="商品名・産地"></div>'
+    +'<div class="field"><label for="cs">並び順</label><select id="cs"><option value="def"'+(BV.sort==='def'?' selected':'')+'>会社順</option><option value="pc"'+(BV.sort==='pc'?' selected':'')+'>1杯が安い順</option></select></div></div>'
+    +'<div id="cat-list"></div>';
+  renderCatalogList();
+}
+function renderCatalogList(){
+  let list=CATALOG.filter(c=>(!BV.type||c.type===BV.type)&&(!BV.maker||c.maker===BV.maker));
+  const q=BV.q.trim().toLowerCase();
+  if(q)list=list.filter(c=>(c.maker+' '+c.name+' '+c.origin+' '+c.roastText).toLowerCase().indexOf(q)>-1);
+  if(BV.sort==='pc'){const k=c=>{const v=catPerCup(c);return v==null?Infinity:v;};list=list.slice().sort((a,b)=>k(a)-k(b));}
+  $('#cat-list').innerHTML=list.length?list.map((c,i)=>{
+    const solid=c.type==='豆'||c.type==='粉',pc=catPerCup(c);
+    const sub=solid?[c.g+' g',c.price>0?'¥'+(c.price/c.g).toFixed(1)+'/g':''].filter(Boolean).join(' · ')
+                    :[c.cups?c.cups+' 杯':'',pc!=null?'¥'+Math.round(pc)+'/杯':'',!c.cups&&c.g?c.g+' g':''].filter(Boolean).join(' · ');
+    const detail=[c.origin&&'産地: '+esc(c.origin),c.roastText&&'焙煎: '+esc(c.roastText),c.taste&&esc(c.taste),
+      solid?(pc!=null&&'15 g あたり '+yen(pc)):(c.gPer?'1杯 '+c.gPer+' g':''),!solid&&c.g&&c.cups?'計 '+c.g+' g':'',c.note&&esc(c.note)].filter(Boolean).join(' / ');
+    return '<article class="cat-item" style="--i:'+i+'"><div class="hd"><div><div class="mk">'+esc(c.maker)+'</div><div class="t">'+esc(c.name)+'<span class="kind'+(c.type==='粉'?' pw':'')+'">'+esc(c.type)+'</span>'+(c.ref?'<span class="kind pw">参考価格</span>':'')+'</div></div>'
+      +'<div class="pr">'+(c.price>0?yen(c.price):'価格非掲載')+'<small>'+esc(sub)+'</small></div></div>'
+      +'<div class="d">'+detail+'</div>'
+      +'<div class="btns"><button class="btn sm" data-act="cat-add" data-id="'+esc(c.id)+'">マイ豆に追加</button><a href="'+esc(c.url)+'" target="_blank" rel="noopener noreferrer">公式ページ</a></div></article>';
+  }).join(''):'<div class="empty"><p>条件に合う商品がありません。</p></div>';
+}
+function catAdd(id){
+  const c=CATALOG.find(x=>x.id===id);if(!c)return;
+  const solid=c.type==='豆'||c.type==='粉';
+  openBeanForm(null,false,{name:c.maker+' '+c.name,roaster:c.maker,origin:c.origin,roast:c.roast,weight:c.g,price:c.price,
+    notes:[c.type==='粉'?'粉タイプ(挽き済み)':'',!solid?c.type+(c.cups?'('+c.cups+'杯':'(')+(c.gPer?'、1杯 '+c.gPer+' g':'')+')':'',c.roastText&&'メーカー表記の焙煎: '+c.roastText,
+      c.ref?'カタログの価格は通販サイトの参考価格です。':'カタログ('+AS_OF+' 取得)の価格。','実際の購入価格に直してください。'].filter(Boolean).join('\n')});
+}
+function openBean(id){
+  const b=D().beans[id];if(!b)return;const st=beanStats(id),demo=isDemo();
+  const rest=b.roastDate?daysBetween(b.roastDate,nowLocal()):null;
+  const kv=[];const add=(k,v)=>{if(v!=null&&v!=='')kv.push('<dt>'+k+'</dt><dd>'+v+'</dd>');};
+  add('ロースター',esc(b.roaster));add('産地',esc([b.origin,b.region].filter(Boolean).join(' / ')));add('生産者',esc(b.producer));add('品種',esc(b.variety));
+  add('精製',esc(b.process));add('標高',b.altitude?b.altitude+' m':'');add('焙煎度',esc(roastLabel(b.roast)));add('焙煎日',esc(b.roastDate)+(rest!=null?'('+rest+' 日経過)':''));
+  add('購入',b.price>0?yen(b.price)+' / '+(b.weight||'–')+' g'+(b.weight>0?'(¥'+fmt(b.price/b.weight,2)+'/g)':''):'');
+  add('粉量15gのコスト',beanCostPerG(b)!=null?yen(beanCostPerG(b)*15):'');
+  add('使用量(記録)',st.used?fmt(st.used,0)+' g':'');add('残量(推定)',st.remain!=null?fmt(Math.max(0,st.remain),0)+' g':'');
+  add('平均評価',st.avg!=null?fmt(st.avg,2):'');add('平均抽出率',st.eyAvg!=null?fmt(st.eyAvg,1)+' %':'');
+  let best='';
+  if(st.best){const r=calc(st.best);best='<div class="sec"><h3>ベストレシピ <small>評価 '+st.best.rating+' / 9</small></h3><p class="mono" style="margin:0">'+esc(methodName(st.best.method))+' · '+fmt(st.best.dose,1)+' g → '+fmt(st.best.water,0)+' g · '+(r.ratio?'1:'+fmt(r.ratio,1)+' · ':'')+(st.best.temp!=null?fmt(st.best.temp,0)+'℃ · ':'')+esc(grindText(st.best))+(st.best.time!=null?' · '+fmtTime(st.best.time):'')+'</p>'
+    +(demo?'':'<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="dup-brew" data-id="'+esc(st.best.id)+'">このレシピで淹れる</button></div>')+'</div>';}
+  const acts=demo?'<div class="btns"><button class="btn" data-act="close">閉じる</button></div>'
+    :'<div class="btns"><button class="btn" data-act="bean-edit" data-id="'+esc(id)+'">編集</button><button class="btn danger" data-act="bean-del" data-id="'+esc(id)+'">削除</button><button class="btn ghost" data-act="close">閉じる</button></div><p class="hint">豆を削除しても、この豆で淹れた記録は残ります(豆は「未選択」表示になります)。</p>';
+  const ring=rest!=null&&rest>=0?'<div class="ring" style="--c:'+(2*Math.PI*26).toFixed(1)+';--o:'+(2*Math.PI*26*(1-Math.min(rest,28)/28)).toFixed(1)+'"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" cx="32" cy="32" r="26"/></svg><b><span>'+rest+'<small>日</small></span></b></div>':'';
+  openSheet('<div class="sheet-head"><div><div class="eyebrow">豆'+(rest!=null?' · 焙煎後':'')+'</div><h2>'+esc(b.name)+'</h2></div>'+ring+'</div><dl class="kv">'+kv.join('')+'</dl>'+(b.notes?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(b.notes)+'</p>':'')+best+'<div style="margin-top:22px">'+acts+'</div>');
+}
+let beanReturn=false;
+const BEAN_F=[['name','名前','text'],['roaster','ロースター','text'],['origin','産地','text'],['process','精製','text'],['roast','焙煎度','roast'],
+  ['roastDate','焙煎日','date'],['boughtDate','購入日','date'],['weight','購入量 (g)','number'],['price','価格 (円)','number']];
+function openBeanForm(id,fromForm,preset){
+  if(isDemo()){leaveDemo();renderAll();}
+  beanReturn=!!fromForm;
+  const b=id?S.beans[id]:Object.assign({boughtDate:todayStr()},preset||{});
+  const input=([k,label,type])=>{
+    const v=b[k]==null?'':esc(b[k]);let el;
+    if(type==='roast')el='<select id="b-roast"><option value="">不明</option>'+ROAST.map(r=>'<option value="'+r[0]+'"'+(b.roast===r[0]?' selected':'')+'>'+r[1]+' #'+r[0]+'</option>').join('')+'</select>';
+    else el='<input type="'+type+'" id="b-'+k+'" value="'+v+'"'+(type==='number'?' inputmode="decimal"':'')+(k==='process'?' list="dl-proc"':'')+'>';
+    return '<div class="field"><label for="b-'+k+'">'+label+'</label>'+el+'</div>';
+  };
+  openSheet('<div class="sheet-head"><h2>'+(id?'豆を編集':'豆を登録')+'</h2></div>'
+    +'<form id="bf" class="stack" autocomplete="off" novalidate><input type="hidden" id="b-id" value="'+esc(id||'')+'">'
+    +input(BEAN_F[0])+'<div class="grid g2">'+BEAN_F.slice(1).map(input).join('')+'</div>'
+    +'<datalist id="dl-proc">'+PROCESS.map(p=>'<option value="'+p+'">').join('')+'</datalist>'
+    +'<div class="field"><label for="b-notes">メモ</label><textarea id="b-notes" rows="2">'+esc(b.notes||'')+'</textarea></div>'
+    +'<label class="check"><input type="checkbox" id="b-arch"'+(b.archived?' checked':'')+'> アーカイブ(選択肢に出さない)</label>'
+    +'<div class="btns"><button type="submit" class="btn pri">保存</button><button type="button" class="btn" data-act="close">キャンセル</button></div></form>');
+}
+function saveBean(){
+  if($('#sheet').hidden)return;
+  const g=id=>$('#b-'+id).value,name=g('name').trim();
+  if(!name){toast('豆の名前を入力してください');return;}
+  const id=g('id')||uid(),old=S.beans[id]||{};
+  const b=Object.assign({},old,{id,name,roaster:g('roaster').trim(),origin:g('origin').trim(),process:g('process').trim(),roast:num(g('roast')),
+    roastDate:g('roastDate'),boughtDate:g('boughtDate'),weight:num(g('weight')),price:num(g('price')),notes:g('notes').trim(),archived:$('#b-arch').checked});
+  if(!b.createdAt)b.createdAt=Date.now();
+  put('bean',b);closeSheet();toast('豆を保存しました');
+  if(beanReturn){fillBeanSelects(id);beanReturn=false;go('form');$('#f-bean').value=id;}
+  else renderAll();
+}
+/* =====================================================================
+   分析
+   ===================================================================== */
+function renderStats(){
+  const brews=Object.values(D().brews).sort((a,b)=>a.ts<b.ts?-1:1);
+  const withEy=brews.filter(b=>{const r=calc(b);return r.ey!=null&&b.tds>0;});
+  const ym=nowLocal().slice(0,7);
+  const mon=brews.filter(b=>(b.ts||'').slice(0,7)===ym);
+  const monCost=mon.map(b=>brewCost(b,D().beans[b.beanId])).filter(x=>x!=null);
+  const bought=Object.values(D().beans).filter(b=>(b.boughtDate||'').slice(0,7)===ym&&b.price>0).reduce((a,b)=>a+b.price,0);
+  const budget=S.settings.budget>0?S.settings.budget:0;
+  let html='<h2>分析</h2>';
+  html+='<div class="sec" style="margin-top:8px"><h3>抽出率 × 濃度 <small>'+withEy.length+' 件</small></h3>'
+    +(withEy.length?'<div class="chart" id="ch-ctrl"></div><div class="legend"><span><i style="background:var(--ok)"></i>評価 7–9</span><span><i style="background:var(--warn)"></i>評価 5–6</span><span><i style="background:var(--bad)"></i>評価 1–4</span><span><i style="border:1.5px solid var(--ink-2)"></i>未評価</span><span>緑の枠 = Golden Cup</span></div><p class="hint">点線は濃度比 49.5 / 55 / 60.5 g/L の目安線です。</p>'
+      :'<div class="empty"><p>TDS を入れた記録がまだありません。</p></div>')+'</div>';
+  const rated=brews.filter(b=>b.rating>0).slice(-30);
+  html+='<div class="sec"><h3>評価の推移 <small>直近 '+rated.length+' 件</small></h3>'+(rated.length>1?'<div class="chart" id="ch-trend"></div>':'<div class="empty"><p>評価が 2 件以上たまると推移を表示します。</p></div>')+'</div>';
+  html+=heatmapHtml(brews);
+  // 豆別
+  const rows=Object.values(D().beans).map(b=>{const s=beanStats(b.id);return {b,s};}).filter(x=>x.s.brews.length).sort((a,b)=>b.s.brews.length-a.s.brews.length);
+  html+='<div class="sec"><h3>豆別</h3>'+(rows.length?'<div class="tw"><table class="t"><thead><tr><th>豆</th><th class="r">杯数</th><th class="r">平均評価</th><th class="r">平均EY</th><th class="r">円/杯</th></tr></thead><tbody>'
+    +rows.map(x=>'<tr><td>'+esc(x.b.name)+'</td><td class="r">'+x.s.brews.length+'</td><td class="r">'+fmt(x.s.avg,1)+'</td><td class="r">'+(x.s.eyAvg!=null?fmt(x.s.eyAvg,1)+'%':'–')+'</td><td class="r">'+(x.s.costAvg!=null?yen(x.s.costAvg):'–')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty"><p>記録がありません。</p></div>')+'</div>';
+  // 抽出法別
+  const mm={};brews.forEach(b=>{(mm[b.method]=mm[b.method]||[]).push(b);});
+  const mrows=Object.keys(mm).map(k=>({k,n:mm[k].length,avg:mean(mm[k].filter(b=>b.rating>0).map(b=>b.rating))})).sort((a,b)=>b.n-a.n);
+  html+='<div class="sec"><h3>抽出法別</h3>'+(mrows.length?'<div class="tw"><table class="t"><thead><tr><th>抽出法</th><th class="r">杯数</th><th class="r">平均評価</th></tr></thead><tbody>'
+    +mrows.map(x=>'<tr><td>'+esc(methodName(x.k))+'</td><td class="r">'+x.n+'</td><td class="r">'+fmt(x.avg,1)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty"><p>記録がありません。</p></div>')+'</div>';
+  // コスト
+  html+='<div class="sec"><h3>今月のコスト</h3><dl class="kv"><dt>記録した杯数</dt><dd>'+mon.length+' 杯</dd>'
+    +'<dt>消費額(粉量×g単価)</dt><dd>'+(monCost.length?yen(monCost.reduce((a,x)=>a+x,0)):'–')+'</dd>'
+    +'<dt>1杯あたり</dt><dd>'+(monCost.length?yen(mean(monCost)):'–')+'</dd>'
+    +'<dt>購入額(豆の購入日が今月)</dt><dd>'+(bought?yen(bought):'–')+'</dd>'
+    +(budget?'<dt>月予算 '+yen(budget)+' に対する購入額</dt><dd>残 '+yen(budget-bought)+'</dd>':'')
+    +'</dl></div>';
+  $('#v-stats').innerHTML=html;
+  drawCharts(withEy,rated);
+}
+function heatmapHtml(brews){
+  const weeks=15,today=new Date();today.setHours(0,0,0,0);
+  const start=new Date(today);start.setDate(start.getDate()-today.getDay()-(weeks-1)*7);
+  const counts={};brews.forEach(b=>{const k=(b.ts||'').slice(0,10);counts[k]=(counts[k]||0)+1;});
+  const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  let cells='',days=0;
+  for(let w=0;w<weeks;w++)for(let d=0;d<7;d++){
+    const dt=new Date(start);dt.setDate(start.getDate()+w*7+d);
+    if(dt>today){cells+='<i class="hm none"></i>';continue;}
+    const c=counts[key(dt)]||0;if(c)days++;
+    cells+='<i class="hm l'+Math.min(c,4)+'" style="--d:'+((w*7+d)*9)+'ms" title="'+key(dt)+' '+c+'杯"></i>';
+  }
+  let streak=0;const cur=new Date(today);if(!counts[key(cur)])cur.setDate(cur.getDate()-1);
+  while(counts[key(cur)]){streak++;cur.setDate(cur.getDate()-1);}
+  return '<div class="sec"><h3>記録カレンダー <small>直近 15 週</small></h3><div class="heat" role="img" aria-label="日ごとの杯数">'+cells+'</div>'
+    +'<p class="hint">記録した日 '+days+' 日 · 連続 '+streak+' 日</p></div>';
+}
+function drawCharts(withEy,rated){
+  const c1=$('#ch-ctrl');if(c1)c1.innerHTML=controlChart(withEy,c1.clientWidth||340);
+  const c2=$('#ch-trend');if(c2)c2.innerHTML=trendChart(rated,c2.clientWidth||340);
+}
+function controlChart(list,W){
+  const H=Math.round(Math.max(260,Math.min(400,W*0.8))),L=44,R=14,T=14,B=38;
+  const x0=14,x1=26,y0=0.9,y1=1.7;
+  const X=v=>L+(W-L-R)*(v-x0)/(x1-x0),Y=v=>H-B-(H-B-T)*(v-y0)/(y1-y0);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="抽出率と濃度の散布図"><defs><clipPath id="clp"><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-B-T)+'"/></clipPath></defs>';
+  for(let v=14;v<=26;v+=2)s+='<line class="gr" x1="'+X(v)+'" x2="'+X(v)+'" y1="'+T+'" y2="'+(H-B)+'"/><text x="'+X(v)+'" y="'+(H-B+16)+'" text-anchor="middle">'+v+'</text>';
+  [0.9,1.1,1.3,1.5,1.7].forEach(v=>{s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'</text>';});
+  s+='<rect class="gc" x="'+X(18)+'" y="'+Y(1.35)+'" width="'+(X(22)-X(18))+'" height="'+(Y(1.15)-Y(1.35))+'"/>';
+  s+='<g clip-path="url(#clp)">';
+  [STD.gplMin,55,STD.gplMax].forEach(g=>{const k=1/(1000/g-STD.retention);s+='<line class="ln" x1="'+X(x0)+'" y1="'+Y(x0*k)+'" x2="'+X(x1)+'" y2="'+Y(x1*k)+'"/>';});
+  s+='</g>';
+  [STD.gplMin,55,STD.gplMax].forEach(g=>{const k=1/(1000/g-STD.retention);const xe=Math.min(x1,y1/k);s+='<text x="'+(X(xe)-2)+'" y="'+(Y(xe*k)-5)+'" text-anchor="end">'+g+' g/L</text>';});
+  s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'"/><line class="ax" x1="'+L+'" x2="'+L+'" y1="'+T+'" y2="'+(H-B)+'"/>';
+  s+='<text x="'+(L+(W-L-R)/2)+'" y="'+(H-4)+'" text-anchor="middle">抽出率 EY (%)</text>';
+  s+='<text transform="translate(12 '+(T+(H-B-T)/2)+') rotate(-90)" text-anchor="middle">TDS (%)</text>';
+  s+='<text x="'+(X(22)-4)+'" y="'+(Y(1.35)-5)+'" text-anchor="end" style="fill:var(--ok)">Golden Cup</text>';
+  s+='<text x="'+(L+6)+'" y="'+(H-B-8)+'">抽出不足</text><text x="'+(W-R-6)+'" y="'+(H-B-8)+'" text-anchor="end">過抽出</text>';
+  list.forEach((b,ix)=>{
+    const r=calc(b);if(r.ey<x0||r.ey>x1||b.tds<y0||b.tds>y1)return;
+    const cls=!b.rating?'un':b.rating>=7?'hi':b.rating>=5?'mid':'lo';
+    s+='<circle class="pt '+cls+'" style="--d:'+(0.3+ix*0.09).toFixed(2)+'s" cx="'+X(r.ey).toFixed(1)+'" cy="'+Y(b.tds).toFixed(1)+'" r="'+(cls==='un'?6:7)+'"><title>'+esc(fmtDate(b.ts).a+' '+beanLabel(b.beanId)+' EY '+fmt(r.ey,1)+'% TDS '+fmt(b.tds,2)+(b.rating?' 評価'+b.rating:''))+'</title></circle>';
+  });
+  return s+'</svg>';
+}
+function trendChart(list,W){
+  const H=200,L=34,R=14,T=12,B=30,n=list.length;
+  const X=i=>L+(W-L-R)*(n===1?0.5:i/(n-1)),Y=v=>H-B-(H-B-T)*(v-1)/8;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="評価の推移">';
+  [1,3,5,7,9].forEach(v=>{s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';});
+  s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'"/>';
+  s+='<polyline class="line" pathLength="1" points="'+list.map((b,i)=>X(i).toFixed(1)+','+Y(b.rating).toFixed(1)).join(' ')+'"/>';
+  list.forEach((b,i)=>{s+='<circle class="dot" style="--d:'+(0.4+i*0.05).toFixed(2)+'s" cx="'+X(i).toFixed(1)+'" cy="'+Y(b.rating).toFixed(1)+'" r="4.5"><title>'+esc(fmtDate(b.ts).a+' '+beanLabel(b.beanId)+' 評価'+b.rating)+'</title></circle>';});
+  s+='<text x="'+L+'" y="'+(H-8)+'">'+esc(fmtDate(list[0].ts).a)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end">'+esc(fmtDate(list[n-1].ts).a)+'</text>';
+  return s+'</svg>';
+}
+/* =====================================================================
+   ガイド(レシピ・Tips・診断・計算機)
+   ===================================================================== */
+const G={tab:'recipes',rf:'all',open:{},diag:''};
+function renderGuide(){
+  const tabs=[['recipes','レシピ'],['tips','Tips'],['diag','味の診断'],['calc','計算機']];
+  $('#v-guide').innerHTML='<h2>ガイド</h2>'
+    +'<div class="subnav"><div class="seg scroll">'+tabs.map(t=>'<button type="button" data-act="g-tab" data-t="'+t[0]+'" aria-pressed="'+(G.tab===t[0])+'">'+t[1]+'</button>').join('')+'</div></div><div id="g-body"></div>';
+  renderGuideBody();
+}
+function renderGuideBody(){const el=$('#g-body');if(G.tab==='recipes')gRecipes(el);else if(G.tab==='tips')gTips(el);else if(G.tab==='diag')gDiag(el);else gCalc(el);}
+const srcLink=s=>'<a class="src" href="'+esc(s.u)+'" target="_blank" rel="noopener noreferrer">出典: '+esc(s.l)+'</a>';
+function stepLine(r){return (r.pours||[]).map(p=>fmtTime(p.t)+' '+p.w+' g'+(p.v?(p.v==='c'?'(閉)':'(開)'):'')).join(' → ');}
+function gRecipes(el){
+  const fl=[['all','すべて'],['switch','ハリオ スイッチ'],['v60','V60']];
+  const list=RECIPES.filter(r=>G.rf==='all'||r.method===G.rf);
+  el.innerHTML='<div class="chips" style="margin:6px 0 4px">'+fl.map(f=>'<button type="button" class="chip'+(G.rf===f[0]?' on':'')+'" style="--h:195" data-act="g-rf" data-f="'+f[0]+'" aria-pressed="'+(G.rf===f[0])+'">'+f[1]+'</button>').join('')+'</div>'
+    +list.map((r,i)=>'<article class="rcp" style="--i:'+i+'"><h3>'+esc(r.name)+'<span class="kind">'+esc(methodName(r.method))+'</span></h3>'
+      +'<div class="spec">'+r.dose+' g → '+r.water+' g'+(r.ice?' + 氷 '+r.ice+' g':'')+' · 1:'+((r.water+(r.ice||0))/r.dose).toFixed(1)+(r.temp?' · '+r.temp+'℃':'')+' · '+esc(r.grind)+'</div>'
+      +pourChart(r)+'<p>'+esc(r.desc)+'</p><div class="spec">'+esc(stepLine(r))+'</div><p class="hint">'+esc(r.note)+'</p>'
+      +'<div class="btns"><button class="btn pri sm" data-act="recipe-apply" data-id="'+esc(r.id)+'">この条件で記録する</button>'+srcLink(r.src)+'</div></article>').join('');
+}
+function gTips(el){
+  const groups=[];TIPS.forEach((t,i)=>{let g=groups.find(x=>x.n===t.g);if(!g){g={n:t.g,items:[]};groups.push(g);}g.items.push([t,i]);});
+  el.innerHTML=groups.map(g=>'<div class="sec"><h3>'+esc(g.n)+'</h3>'+g.items.map(x=>{const t=x[0],k=x[1];
+    return '<div class="acc'+(G.open[k]?' open':'')+'" data-k="'+k+'"><button type="button" data-act="acc" aria-expanded="'+(!!G.open[k])+'">'+esc(t.t)+'</button><div class="pnl"><div><p>'+esc(t.b)+'</p>'+srcLink(t.s)+'</div></div></div>';}).join('')+'</div>').join('')
+    +'<div class="sec"><h3>用語</h3><dl class="gl">'+GLOSSARY.map(x=>'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>').join('')+'</dl></div>';
+}
+function gDiag(el){
+  const sel=DIAG.find(d=>d.k===G.diag);
+  const last=Object.values(S.brews).filter(b=>calc(b).ey!=null&&golden(b,calc(b))).sort((a,b)=>b.ts<a.ts?-1:1)[0];
+  el.innerHTML='<p class="lede">近い味を選びます。変えるのは一度に一つだけ。</p>'
+    +'<div class="chips">'+DIAG.map(d=>'<button type="button" class="chip'+(G.diag===d.k?' on':'')+'" style="--h:195" data-act="diag-pick" data-k="'+d.k+'" aria-pressed="'+(G.diag===d.k)+'">'+esc(d.ja)+'</button>').join('')+'</div>'
+    +(sel?'<div class="dres"><b>'+esc(sel.why)+'</b><span class="hint"> '+esc(sel.ey)+'</span><ul>'+sel.fix.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></div>':'')
+    +(last?'<div class="sec"><h3>直近の記録から</h3><p class="mono" style="margin:0">'+esc(fmtDate(last.ts).a)+' '+esc(beanLabel(last.beanId))+' · EY '+fmt(calc(last).ey,1)+'% · TDS '+fmt(last.tds,2)+'</p><p style="margin:6px 0 0">'+esc(advice(last,calc(last)))+'</p></div>':'');
+}
+function gCalc(el){
+  el.innerHTML='<div class="sec" style="margin-top:8px"><h3>比率から湯量</h3><div class="grid g2"><div class="field"><label for="k-dose">粉量 (g)</label><input type="number" id="k-dose" inputmode="decimal" value="15"></div><div class="field"><label for="k-ratio">比率 1 : ?</label><input type="number" id="k-ratio" inputmode="decimal" step="0.5" value="16.5"></div></div><div class="calc-out" id="k-out1"></div></div>'
+    +'<div class="sec"><h3>レシピの粉量換算</h3><div class="grid g2"><div class="field"><label for="k-rec">レシピ</label><select id="k-rec">'+RECIPES.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('')+'</select></div><div class="field"><label for="k-rdose">換算後の粉量 (g)</label><input type="number" id="k-rdose" inputmode="decimal" value="'+RECIPES[0].dose+'"></div></div><div class="calc-out" id="k-out2"></div></div>';
+  updateCalc();
+}
+function updateCalc(){
+  if(G.tab!=='calc'||!$('#k-dose'))return;
+  const d=num($('#k-dose').value),r=num($('#k-ratio').value);
+  $('#k-out1').innerHTML=d>0&&r>0?'湯量 <b>'+fmt(d*r,0)+' g</b> · '+fmt(1000/r,1)+' g/L · '+(1000/r<STD.gplMin?'SCA の範囲より薄い':1000/r>STD.gplMax?'SCA の範囲より濃い':'SCA の範囲内(49.5–60.5 g/L)'):'粉量と比率を入力してください';
+  const rc=RECIPES.find(x=>x.id===$('#k-rec').value),nd=num($('#k-rdose').value);
+  $('#k-out2').innerHTML=rc&&nd>0?'倍率 ×'+(nd/rc.dose).toFixed(2)+' · 総湯量 <b>'+Math.round(rc.water*nd/rc.dose)+' g</b>'+(rc.ice?' · 氷 '+Math.round(rc.ice*nd/rc.dose)+' g':'')+'<br>'+(rc.pours||[]).map(p=>fmtTime(p.t)+' → '+Math.round(p.w*nd/rc.dose)+' g'+(p.v?(p.v==='c'?'(閉)':'(開)'):'')).join('<br>'):'粉量を入力してください';
+}
+/* =====================================================================
+   設定・エクスポート
+   ===================================================================== */
+function renderSettings(){
+  const nb=Object.keys(S.beans).length,nr=Object.keys(S.brews).length;
+  const last=S.settings.lastBackup?new Date(S.settings.lastBackup).toLocaleDateString('ja-JP'):'なし';
+  const where=memOnly?'ブラウザが保存を許可していません。必ずバックアップしてください。':syncState==='cloud'?'この端末とクラウドに保存しています。':'この端末のブラウザ内に保存しています。';
+  const li=t=>'<li>'+t+'</li>';
+  $('#v-set').innerHTML='<div class="topbar"><button type="button" class="iconbtn" data-act="back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>設定</h2></div>'
+  +'<div class="sec"><h3>保存</h3><p style="margin:0">'+where+'</p><p class="hint mono">豆 '+nb+' · 記録 '+nr+' · 最後のバックアップ '+last+'</p></div>'
+  +'<div class="sec"><h3>既定値</h3><div class="grid g2"><div class="field"><label for="s-temp">湯温 (℃)</label><input type="number" id="s-temp" inputmode="decimal" step="0.5" value="'+esc(S.settings.temp)+'"></div>'
+  +'<div class="field"><label for="s-budget">月の豆予算 (円)</label><input type="number" id="s-budget" inputmode="numeric" value="'+esc(S.settings.budget||'')+'" placeholder="未設定"></div></div></div>'
+  +'<div class="sec"><h3>バックアップ</h3><div class="btns"><button class="btn" data-act="exp-json">JSON で書き出す</button><button class="btn" data-act="exp-csv">CSV で書き出す</button>'
+  +'<label class="btn btn-l" for="imp">JSON を読み込む</label><input type="file" id="imp" accept=".json,application/json" hidden></div>'
+  +'<p class="hint">読み込みは統合です(同じ記録は新しい方を採用)。</p></div>'
+  +'<div class="sec"><h3>データの消去</h3><button class="btn danger" data-act="wipe">すべて削除</button><p class="hint">この端末とクラウドから削除します。元に戻せません。</p></div>'
+  +'<div class="opts" style="margin-top:26px"><details class="opt"><summary>採用している基準</summary><ul class="std-list">'
+  +li('<b>Golden Cup</b> 濃度比 55 g/L ±10%、TDS 1.15–1.35%、抽出率 18–22%、湯温 90–96℃。対象はハンドドリップ系とドリップマシン。')
+  +li('<b>抽出率</b> TDS(%) × 抽出液量(g) ÷ 粉量(g)。抽出液量が空なら 湯量 − 粉量×2 で推定。')
+  +li('<b>カッピング</b> SCA カッピングフォーム(2004): 10 項目の合計 − 欠点(テイント×2、フォルト×4)。SCA は 2024 年に CVA を公表しており、この形式は旧来のものです。')
+  +li('<b>風味</b> SCA フレーバーホイール(2016)の分類。日本語名は独自訳。')
+  +li('<b>焙煎度</b> SCA/Agtron ゴーメットスケール(#95〜#25)。')
+  +li('<b>総合評価</b> 1〜9 の個人用の簡易評価。')+'</ul></details>'
+  +'<details class="opt"><summary>このアプリについて</summary><ul class="std-list">'
+  +li('個人用の記録ツールです。各メーカーとは無関係です。')
+  +li('カタログ・レシピ・Tips は '+AS_OF+' 時点の公開情報の要約です。出典リンクで原文を確認できます。')
+  +li('スマホはブラウザの「ホーム画面に追加」でアプリのように使えます。データは開いた URL ごとに別々に保存されます。')+'</ul></details></div>';
+}
+function download(name,text,mime){
+  const blob=new Blob([text],{type:mime});
+  const viaClaude=async()=>{const dl=await window.claude.use('downloads');if(!dl)return false;await dl.save({filename:name,data:blob});return true;};
+  const viaAnchor=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+  if(window.claude&&window.claude.use){viaClaude().then(ok=>{if(ok)toast('保存を確認してください');else toast('この表示ではファイルを保存できません');}).catch(e=>{if(e&&e.code==='declined')return;toast('保存できませんでした');});}
+  else viaAnchor();
+}
+function markBackup(){S.settings.lastBackup=Date.now();putSettings();}
+function exportJson(){markBackup();
+  const o={app:'brewnote',version:1,exportedAt:new Date().toISOString(),beans:Object.values(S.beans),brews:Object.values(S.brews),settings:S.settings};
+  download('brewnote-'+nowLocal().slice(0,10)+'.json',JSON.stringify(o,null,2),'application/json');
+}
+function csvCell(v){
+  let s=v==null?'':String(v);
+  if(/^[=+\-@\t\r]/.test(s)&&isNaN(Number(s)))s="'"+s;   /* 表計算ソフトで数式として実行されないようにする */
+  return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function exportCsv(){markBackup();
+  const head=['date','bean','roaster','origin','process','roast_agtron','roast_date','method','grind','dose_g','water_g','ratio','g_per_l','temp_c','time_s','tds_pct','beverage_g','ey_pct','ey_estimated','rating_1to9','flavors','sca_cup_score','cost_yen','notes'];
+  const rows=Object.values(S.brews).sort((a,b)=>a.ts<b.ts?-1:1).map(b=>{
+    const bean=S.beans[b.beanId]||{},r=calc(b),cs=cupScore(b.cup),cost=brewCost(b,S.beans[b.beanId]);
+    return [b.ts,bean.name,bean.roaster,bean.origin,bean.process,bean.roast,bean.roastDate,METHODS[b.method]?METHODS[b.method].ja:b.method,grindText(b),b.dose,b.water,
+      r.ratio!=null?r.ratio.toFixed(3):'',r.gpl!=null?r.gpl.toFixed(2):'',b.temp,b.time,b.tds,r.bev!=null?r.bev.toFixed(1):'',r.ey!=null?r.ey.toFixed(2):'',r.ey!=null?(r.est?1:0):'',b.rating||'',
+      (b.tags||[]).map(k=>TAGS[k]?TAGS[k].ja:k).join('|'),cs&&cs.complete?cs.score:'',cost!=null?cost.toFixed(1):'',b.notes].map(csvCell).join(',');
+  });
+  download('brewnote-'+nowLocal().slice(0,10)+'.csv','﻿'+head.join(',')+'\n'+rows.join('\n'),'text/csv');
+}
+function importJson(file){
+  if(file.size>10*1024*1024){toast('ファイルが大きすぎます(上限 10MB)');return;}
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const o=JSON.parse(rd.result);
+      if(!o||typeof o!=='object'||o.app!=='brewnote'||!Array.isArray(o.beans)||!Array.isArray(o.brews))throw new Error('形式が違います');
+      leaveDemo();let nb=0,nr=0;
+      const merge=(kind,list,norm)=>list.slice(0,20000).forEach(raw=>{
+        const n=norm(raw);if(!n)return;const st=store(kind),cur=st[n.id];
+        if(!cur||n.updatedAt>(cur.updatedAt||0)){st[n.id]=n;delete S.deleted[kind+'-'+n.id];pushDoc(kind+'-'+n.id,n);kind==='bean'?nb++:nr++;}
+      });
+      merge('bean',o.beans,normBean);merge('brew',o.brews,normBrew);
+      saveLocal();renderAll();toast('読み込み: 豆 '+nb+' 件、記録 '+nr+' 件');
+    }catch(e){toast('読み込めませんでした: '+e.message);}
+  };
+  rd.readAsText(file);
+}
+
+function wipeAll(){
+  Object.keys(S.beans).forEach(id=>del('bean',id));Object.keys(S.brews).forEach(id=>del('brew',id));
+  leaveDemo();renderAll();toast('すべて削除しました');
+}
+/* =====================================================================
+   イベント
+   ===================================================================== */
+const armed=new WeakMap();
+function arm(btn,label,fn){
+  if(armed.get(btn)){armed.delete(btn);fn();return;}
+  const orig=btn.textContent;btn.textContent=label;btn.classList.add('armed');armed.set(btn,true);
+  setTimeout(()=>{if(armed.get(btn)){armed.delete(btn);btn.textContent=orig;btn.classList.remove('armed');}},4000);
+}
+document.addEventListener('click',e=>{
+  const nav=e.target.closest('[data-tab]');
+  if(nav){const t=nav.dataset.tab;if(t==='form'){if(formOpen)go('form');else openForm(null);}else go(t);return;}
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,id=el.dataset.id;
+  switch(a){
+    case 'close':closeSheet();break;
+    case 'start-real':leaveDemo();renderAll();toast('サンプルを閉じました');break;
+    case 'new-brew':if(formOpen)go('form');else openForm(null);break;
+    case 'back':go('log');break;
+    case 'open-brew':openBrew(id);break;
+    case 'edit-brew':closeSheet();openForm(S.brews[id],{keepId:true});break;
+    case 'dup-brew':{closeSheet();const b=D().brews[id];if(b)openForm(b,{keepTime:false});break;}
+    case 'del-brew':arm(el,'本当に削除',()=>{del('brew',id);closeSheet();renderAll();toast('削除しました');});break;
+    case 'rate':{const n=+el.dataset.n;formRating=formRating===n?0:n;renderRate();break;}
+    case 'ratio':{const d=num($('#f-dose').value);if(!d){toast('先に粉量を入れてください');break;}$('#f-water').value=Math.round(d*(+el.dataset.n));updateDiag();break;}
+    case 'cat':pickCat=pickCat===el.dataset.cat?'':el.dataset.cat;renderPicker();break;
+    case 'tag':{const k=el.dataset.key;if(formTags.has(k))formTags.delete(k);else formTags.add(k);renderPicker();break;}
+    case 't-toggle':timerToggle();break;
+    case 't-reset':timerReset();break;
+    case 'p-add':addPour();break;
+    case 'p-del':formPours.splice(+el.dataset.i,1);renderSteps();break;
+    case 'form-cancel':formOpen=false;timerReset();go('log');break;
+    case 'bean-new':openBeanForm(null,false);break;
+    case 'bean-new-from-form':openBeanForm(null,true);break;
+    case 'open-bean':openBean(id);break;
+    case 'bean-edit':openBeanForm(id,false);break;
+    case 'bean-del':arm(el,'本当に削除',()=>{del('bean',id);closeSheet();renderAll();toast('豆を削除しました');});break;
+    case 'exp-json':exportJson();break;
+    case 'exp-csv':exportCsv();break;
+    case 'valve':setValve(el.dataset.v);break;
+    case 'fav':{const b=S.brews[id];if(b){b.fav=!b.fav;put('brew',b);openBrew(id);renderLog();}break;}
+    case 'fav-filter':F.fav=!F.fav;F.limit=LOG_PAGE;renderLogList();break;
+    case 'more':F.limit+=LOG_PAGE;renderLogList();break;
+    case 'bk-now':exportJson();$('#bk').hidden=true;break;
+    case 'beans-sub':BV.sub=el.dataset.s;renderBeans();break;
+    case 'cat-type':BV.type=el.dataset.t;renderCatalog();break;
+    case 'cat-maker':BV.maker=el.dataset.m;renderCatalog();break;
+    case 'cat-add':catAdd(id);break;
+    case 'g-tab':G.tab=el.dataset.t;renderGuide();break;
+    case 'g-rf':G.rf=el.dataset.f;gRecipes($('#g-body'));break;
+    case 'diag-pick':G.diag=G.diag===el.dataset.k?'':el.dataset.k;gDiag($('#g-body'));break;
+    case 'acc':{const a=el.closest('.acc');a.classList.toggle('open');G.open[a.dataset.k]=a.classList.contains('open');el.setAttribute('aria-expanded',a.classList.contains('open'));break;}
+    case 'recipe-apply':{const r=RECIPES.find(x=>x.id===id);if(r){openForm({name:r.name,method:r.method,dose:r.dose,water:r.water,temp:r.temp,grind:r.grind,pours:r.pours,time:r.time},{recipe:true,keepTime:true});toast('レシピを入力しました');}break;}
+    case 'wipe':arm(el,'本当にすべて削除',wipeAll);break;
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='f')saveBrew();else if(e.target.id==='bf')saveBean();
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.closest('#f')){updateDiag();if(t.dataset.cup)updateCup();}
+  else if(t.id==='q'){F.q=t.value;F.limit=LOG_PAGE;renderLogList();}
+  else if(t.id==='cq'){BV.q=t.value;renderCatalogList();}
+  else if(t.closest('#v-guide'))updateCalc();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='fb'){F.bean=t.value;F.limit=LOG_PAGE;renderLogList();}
+  else if(t.id==='fm'){F.method=t.value;F.limit=LOG_PAGE;renderLogList();}
+  else if(t.id==='fs'){F.sort=t.value;F.limit=LOG_PAGE;renderLogList();}
+  else if(t.id==='cs'){BV.sort=t.value;renderCatalogList();}
+  else if(t.id==='k-rec'){const r=RECIPES.find(x=>x.id===t.value);if(r)$('#k-rdose').value=r.dose;updateCalc();}
+  else if(t.closest('#f')){if(t.id==='f-method'){if(t.value==='switch'&&!formPours.length)formValve='c';syncMethodUI();}updateDiag();if(t.dataset.cup)updateCup();}
+  else if(t.id==='s-temp'){S.settings.temp=num(t.value)||93;putSettings();toast('保存しました');}
+  else if(t.id==='s-budget'){S.settings.budget=num(t.value)||0;putSettings();toast('保存しました');}
+  else if(t.id==='imp'&&t.files[0]){importJson(t.files[0]);t.value='';}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('#sheet').hidden){closeSheet();return;}
+  /* 入力欄の Enter で記録が保存されないようにする(注湯の累計欄だけは工程の追加) */
+  const t=e.target;
+  if(e.key==='Enter'&&!e.isComposing&&t.tagName==='INPUT'&&t.closest&&t.closest('#f')){e.preventDefault();if(t.id==='ps-w')addPour();}
+});
+function setNavH(){const n=$('#nav');document.documentElement.style.setProperty('--nav-h',getComputedStyle(n).position==='fixed'?n.offsetHeight+'px':'0px');}
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setNavH();if(TAB==='stats')renderStats();},150);});
+/* =====================================================================
+   起動
+   ===================================================================== */
+loadLocal();initForm();fillBeanSelects('');refreshDatalists();renderLog();setSync('local');setNavH();
+$('#demo').hidden=!isDemo();
+if(S.corrupt)toast('保存データが壊れていたため、別の場所に退避しました');
+initRemote();
+if(!window.claude&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}});
+}
+
+})();
+</script>
+
+</body>
+</html>

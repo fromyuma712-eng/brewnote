@@ -1,0 +1,23 @@
+/* =====================================================================
+   基本: リセット・文字・見出し・フォーカス
+   ===================================================================== */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.7;margin:0;
+  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.35;font-weight:500}
+h2{font-size:24px}
+h3{font-size:16px}
+.mono{font-variant-numeric:tabular-nums}
+.lede{color:var(--ink-2);font-size:13px;margin:0 0 12px}
+.hint{font-size:12px;color:var(--ink-2);margin:4px 0 0}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.empty{padding:32px 0;color:var(--ink-2);text-align:center}
+.empty p{margin:6px 0}
+.stack{display:grid;gap:14px}
+.check{display:flex;gap:10px;align-items:center;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}

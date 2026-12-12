@@ -1,0 +1,50 @@
+/* =====================================================================
+   動き: 短く静かに(0.2〜0.5 秒)。設定で動きを減らしている場合は止める。
+   ===================================================================== */
+.steam{stroke-dasharray:5 4;animation:steam 2.6s linear infinite}
+@keyframes steam{from{stroke-dashoffset:0;opacity:.4}50%{opacity:1}to{stroke-dashoffset:-18;opacity:.4}}
+
+/* 画面の切り替えと一覧の段階表示 */
+.view.enter{animation:vin .38s var(--ease) both}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view.enter .row,.view.enter .bean,.view.enter .cat-item,.view.enter .rcp,.view.enter .hero{animation:rin .5s var(--ease) both;animation-delay:calc(min(var(--i,0),10)*45ms)}
+@keyframes rin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* シート・通知 */
+.sheet-bg{animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet-body{animation:sheet .32s cubic-bezier(.2,.9,.3,1.05) both}
+@keyframes sheet{from{transform:translateY(36px);opacity:.3}to{transform:none;opacity:1}}
+.toast{animation:toast .28s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes toast{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* 選択のはずみ */
+.rate button.on,button.chip.on{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.88)}60%{transform:scale(1.08)}to{transform:scale(1)}}
+
+/* 残量バー・円環・グラフ */
+.bar>i{transform-origin:left;animation:grow .8s var(--ease) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.ring .fg{animation:ring 1s var(--ease) both}
+@keyframes ring{from{stroke-dashoffset:var(--c)}}
+.chart .line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s .1s cubic-bezier(.4,.1,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.chart .dot,.chart .pt{transform-box:fill-box;transform-origin:center;animation:ppop .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}
+@keyframes ppop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.chart .gc{transform-box:fill-box;transform-origin:center;animation:gcin .6s ease both}
+@keyframes gcin{from{opacity:0;transform:scale(.85)}}
+.chart .vc{animation:fade .8s .3s both}
+.hm{animation:ppop .35s both;animation-delay:var(--d,0ms)}
+.hm.none{animation:none}
+
+/* 注湯の可視化 */
+#viz-ball{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#viz-ball.open{transform:translateY(8px)}
+#viz-st{animation:flow .5s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-11}}
+.plan.now{animation:blink .45s ease 3}
+@keyframes blink{50%{transform:scale(1.03)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}

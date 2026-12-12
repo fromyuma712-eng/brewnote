@@ -1,0 +1,60 @@
+/* =====================================================================
+   デザイントークン(北欧風)
+   雪色の地・青緑 1 色・細い線・丸い角。値はここだけで決める。
+   ===================================================================== */
+:root{
+  /* 面 */
+  --paper:#F3F4F2;      /* 画面の地(雪) */
+  --surface:#FFFFFF;    /* カード・入力欄 */
+  --seg-bg:#E9ECEA;     /* 切り替えの地 */
+  /* 文字 */
+  --ink:#1F2528;        /* 本文(炭) */
+  --ink-2:#566066;      /* 補足(灰) */
+  /* 線 */
+  --rule:#E1E4E2;       /* 仕切り(装飾) */
+  --field:#7E898E;      /* 入力欄・副次ボタンの枠(地の上で 3:1 以上) */
+  /* 色 */
+  --accent:#2F6B7E;     /* 峡湾の青緑(主要操作・選択) */
+  --accent-ink:#FFFFFF;
+  --accent-soft:#E3EEF1;
+  --accent-deep:#1F4B5A;
+  --brew:#7A5238;       /* 珈琲(湯量の可視化・円環) */
+  --star:#946600;
+  /* 状態(形でも区別する) */
+  --ok:#2C6246;   --ok-soft:#E6F1EA;
+  --warn:#7A5410; --warn-soft:#F6EDD9;
+  --bad:#8F3534;  --bad-soft:#F6E3E2;
+  /* 風味カテゴリのチップ */
+  --chip-s:30%; --chip-bg-l:92%; --chip-ink-l:26%;
+  /* 形・影・動き */
+  --r-s:12px; --r-m:16px; --r-l:22px;
+  --shadow-fab:0 6px 18px rgba(31,37,40,.18);
+  --shadow-sheet:0 -12px 40px rgba(31,37,40,.18);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  /* 書体: 英数字は Jost、日本語は Zen Kaku Gothic New */
+  --font-body:"Jost","Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  --font-display:var(--font-body);
+  --font-data:var(--font-body);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#14181A; --surface:#1C2124; --seg-bg:#242B2F;
+    --ink:#E9EDEE; --ink-2:#A3AEB3; --rule:#2A3236; --field:#6F7B81;
+    --accent:#7FB6C8; --accent-ink:#0E2A33; --accent-soft:#1F3A44; --accent-deep:#BFE0EA;
+    --brew:#C9946A; --star:#E0B25A;
+    --ok:#7FC49A; --ok-soft:#1E3328; --warn:#E0B25A; --warn-soft:#3A2F17; --bad:#E58B88; --bad-soft:#3B2220;
+    --chip-s:22%; --chip-bg-l:22%; --chip-ink-l:86%;
+    --shadow-fab:0 6px 18px rgba(0,0,0,.5); --shadow-sheet:0 -12px 40px rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#14181A; --surface:#1C2124; --seg-bg:#242B2F;
+  --ink:#E9EDEE; --ink-2:#A3AEB3; --rule:#2A3236; --field:#6F7B81;
+  --accent:#7FB6C8; --accent-ink:#0E2A33; --accent-soft:#1F3A44; --accent-deep:#BFE0EA;
+  --brew:#C9946A; --star:#E0B25A;
+  --ok:#7FC49A; --ok-soft:#1E3328; --warn:#E0B25A; --warn-soft:#3A2F17; --bad:#E58B88; --bad-soft:#3B2220;
+  --chip-s:22%; --chip-bg-l:22%; --chip-ink-l:86%;
+  --shadow-fab:0 6px 18px rgba(0,0,0,.5); --shadow-sheet:0 -12px 40px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
