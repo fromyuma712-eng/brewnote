@@ -64,6 +64,10 @@ await click('[data-act=theme-cycle]'); ck('外観切替', (await ev(`document.do
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'2'}))`); await wait(300); ck('キー2=銘柄', (await ev('location.hash')) === '#/brands');
 await click('[data-act=bview][data-v=cat]'); await ev(`(()=>{const q=document.getElementById('bq');q.value='カルディ';q.dispatchEvent(new Event('input',{bubbles:true}))})()`); await wait(300);
 ck('台帳検索', (await ev(`document.querySelectorAll('#bbody .row').length`)) > 2 && (await ev(`[...document.querySelectorAll('#bbody .row small')].every((e) => e.textContent === 'カルディ')`)));
+await ev(`location.hash='#/new'`); await sleep(900);
+ck('保存の帯が画面の下に固定', await ev(`(()=>{const b=document.querySelector('.savebar').getBoundingClientRect();return Math.abs(b.bottom-innerHeight)<2&&b.top>0})()`));
+ck('画面全体は送られない', await ev(`(()=>{document.body.scrollTop=1e6;window.scrollTo(0,1e6);const y=scrollY;window.scrollTo(0,0);document.body.scrollTop=0;return y===0})()`));
+await ev(`location.hash='#/'`); await sleep(600);
 const hs = await ev(`(()=>{const o=document.documentElement.scrollWidth-document.documentElement.clientWidth;return o})()`); ck('横はみ出しなし', hs <= 0, String(hs));
 ck('世評の表示なし', !(await ev(`document.getElementById('view').textContent.includes('世評')`)));
 ck('外部への通信なし', outside.length === 0, outside.slice(0, 3).join(' '));

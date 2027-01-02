@@ -2,6 +2,11 @@
 
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/)、版番号は [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [Unreleased]
+
+### Fixed
+- 記録の入力画面で、保存のボタンを画面の下に固定する
+
 ## [2.0.0] - 2027-01-02
 
 ### Changed
