@@ -11,7 +11,7 @@ permissions:
 jobs:
   qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,12 +23,13 @@ jobs:
         with:
           node-version: "22"
       - name: Build
-        run: python3 build.py
-      - name: Install test tools
-        working-directory: tests
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
-      - name: Run all suites
-        working-directory: tests
-        run: npm test
+          python3 tools/make_catalog.py
+          python3 build.py
+      - name: public/ が原本と一致すること
+        run: git diff --exit-code -- src/catalog.json public
+      - name: Walkthrough
+        run: node tests/interact.mjs
+        env:
+          CHROME: /usr/bin/google-chrome
+          CHROME_FLAGS: --no-sandbox

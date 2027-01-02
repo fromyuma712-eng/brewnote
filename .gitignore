@@ -1,6 +1,3 @@
-node_modules/
-dist/
-.vercel/
 .DS_Store
-tests/test-results/
-tests/playwright-report/
+node_modules/
+__pycache__/

@@ -1,94 +1,78 @@
-# BrewNote
+# BrewNote 銘柄ノート
 
 [![test](https://github.com/fromyuma712-eng/brewnote/actions/workflows/test.yml/badge.svg)](https://github.com/fromyuma712-eng/brewnote/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![platform: web](https://img.shields.io/badge/platform-web-lightgrey.svg)
 
-コーヒーの抽出記録アプリ。SCA の基準(Golden Cup・カッピング・フレーバーホイール)に沿って、記録・分析・レシピ・豆の管理をする。外部サービスなしで動き、スマホのホーム画面に追加できる。
+日本語 | [English](README.en.md)
 
-## できること
+会社の粉・ドリップバッグ・豆を飲んだときに、銘柄・評価・味の印象を残すノート。単一の HTML で動き、記録は端末の中だけに保存する。外部との通信はしない。
 
-- **履歴**: 前回のレシピをワンタップで再現。評価・抽出率・風味を残す
-- **記録**: 粉量・湯量・湯温・時間・挽き目。タイマー(注湯とハリオ スイッチのバルブ工程)、TDS から抽出率、風味、SCA カッピング
-- **豆**: 残量・焙煎後日数・カップ単価。商品データベース(10 社 107 商品: 豆・粉・ドリップバッグ・インスタント。1 杯あたりの価格つき)
-- **分析**: 抽出率×濃度のチャート、評価の推移、記録カレンダー、費用
-- **ガイド**: レシピ 7 種、Tips、味の診断、計算(出典つき)
+![携帯の画面（見本の記録）](docs/screen.png)
 
-## フォルダ
+## 特徴
 
-```
-brewnote/
-├─ README.md
-├─ docs/            DESIGN.md(デザイン)  DEPLOY.md(デプロイ手順)  QA_REPORT.md(検査結果)
-├─ src/
-│  ├─ index.html    画面の骨組み
-│  ├─ styles/       10-tokens → 20-base → 30-layout → 40-components → 50-screens → 60-motion
-│  ├─ js/           00-constants … 99-boot(番号順に連結。計算・正規化・保存と同期・各画面・イベント)
-│  ├─ data/         catalog.json(商品) recipes.json(レシピ) tips.json diag.json glossary.json wheel.json(風味) meta.json
-│  └─ pwa/          sw.js  manifest.webmanifest  icon.svg
-├─ tests/           自動テスト 13 群(`npm test`)
-├─ build.py         src/ から public/ と dist/artifact.html を作る
-├─ deploy.sh        Vercel へのデプロイ(Mac / Linux)
-├─ deploy.bat       同(Windows。ダブルクリック)  deploy.ps1 を呼ぶ
-├─ vercel.json      セキュリティヘッダー・キャッシュ
-├─ public/          生成物。デプロイ対象
-└─ index.html       public/index.html のコピー(ダブルクリックで動作確認)
+- **選んで記録**：会社と商品を台帳（10社・107銘柄）から選び、評価（5段階）、味の4項目、印象の言葉、メモを残す。台帳にない銘柄は手入力する
+- **もう一杯**：前回の一杯から、銘柄と淹れ方を引き継いで記録する
+- **カップの図**：一杯を上から見たカップで表し、中の大きさが評価を示す
+- **傾向**：評価の分布、形態ごとの杯数、味の輪郭、月ごとの杯数、会社ごとの平均
+- **持ち出せる**：JSON の書き出しと取り込み。旧版（抽出記録版）の記録は引き継げる
+- **オフラインで動く**：ホーム画面に追加できる
+
+## 必要なもの
+
+使うだけなら現行のブラウザ。作り直すには Python 3、試験には Node.js 22 以上と Google Chrome。依存パッケージはない。
+
+## 導入
+
+```bash
+git clone https://github.com/fromyuma712-eng/brewnote.git
+cd brewnote
+python3 build.py
 ```
 
-## 変更の仕方
+`public/` をそのまま静的ホスティングに置く。`public/index.html` を直接開いても動く。
 
-| 変えたいこと | 場所 |
+## 使い方
+
+「飲んだ銘柄を記録する」から会社名か商品名を入れ、候補を選んで評価を付ける。記録はブラウザのデータを消すと失われるため、「保管」から定期的に JSON を書き出す。
+
+## 開発
+
+| 変えたいもの | 場所 |
 |---|---|
-| 色・角・書体 | `src/styles/10-tokens.css` |
-| 商品データベース・レシピ・Tips | `src/data/*.json`(`meta.json` に取得日) |
-| 計算・判定の基準 | `src/js/00-constants.js`、`20-calc.js` |
-| 画面の文言・構造 | `src/index.html`、`src/js/` の各画面 |
+| 画面の動き・文言 | `src/app.js`、`src/index.tpl.html` |
+| 見た目 | `src/app.css` |
+| 台帳 | `data/catalog.json` を直して `python3 tools/make_catalog.py` |
 
-変更後は `python3 build.py` で `public/` を作り直し、`cd tests && npm test` で検査する。
-
-## 採用基準
-
-- Golden Cup: 濃度比 55 g/L ±10%、TDS 1.15–1.35%、抽出率 18–22%、湯温 90–96℃(ハンドドリップ系とドリップマシン)
-- 抽出率: `EY% = TDS% × 抽出液量(g) ÷ 粉量(g)`。抽出液量が空なら 湯量 − 粉量×2 で推定
-- カッピング: SCA カッピングフォーム(2004)。風味: SCA フレーバーホイール(2016)
-
-## データ
-
-JSON と CSV で書き出せる(設定)。CSV は UTF-8(BOM 付き)で、pandas で読める。
-
-```python
-import pandas as pd
-df = pd.read_csv("brewnote.csv", encoding="utf-8-sig", parse_dates=["date"])
-print(df.groupby("bean")["rating_1to9"].agg(["count", "mean"]))
+```bash
+python3 build.py
+node tests/interact.mjs
 ```
+
+Chrome の場所は環境変数 `CHROME` で指定できる（既定は macOS の Google Chrome）。
+
+## 台帳のデータ
+
+内容量・価格・味の5段階は、各社の公式の案内に載る事実の記録である（取得は 2026-11-04〜05）。価格や仕様は変わるため、購入時は公式の頁を確認すること。
+
+## 旧版
+
+2026年12月までの版は、粉量・湯温・TDS・抽出率を記録する「抽出記録アプリ」だった。タグ [`v1.0.0`](https://github.com/fromyuma712-eng/brewnote/tree/v1.0.0) に残している。
 
 ## 制限
 
-- Golden Cup の判定対象はハンドドリップ系とドリップマシン。エスプレッソ・エアロプレス・スイッチ等は値のみ表示する。
-- データはブラウザ内(localStorage)に保存される。ブラウザのデータ消去で消えるため、定期的に JSON を書き出す。
+- 同期はしない。端末の間は書き出しと取り込みで移す。
+- 実機の Safari と Android での確認は一部にとどまる。
 
-## 商品データベースの項目
+## 貢献
 
-`src/data/catalog.json` の 1 商品 = 1 行。
-
-| 項目 | 内容 |
-|---|---|
-| `type` | 豆 / 粉 / ドリップバッグ / インスタント |
-| `g` | 内容量(g)。ドリップバッグで不明な場合は `null` |
-| `cups`, `gPer` | 杯数、1 杯の粉量(g)。ドリップバッグ・インスタントで使う。`g = cups × gPer` が成り立つ |
-| `price` | 税込価格。公式に価格がなければ `null` |
-| `ref` | `true` なら通販サイトの参考価格(公式は価格非掲載) |
-| `url`, `note` | 出典ページ、補足 |
-
-1 杯あたり価格は、ドリップバッグ・インスタントは `price ÷ cups`、豆・粉は 15 g あたりで計算する。商品を足すときは、公式ページの値だけを入れ、不明な項目は `null` にする。
-
-## 試験
-
-`tests/` に 13 群の自動試験がある(計算・セキュリティ・同期・耐障害・入力・時刻帯・性能・意匠・商品データ・配置・アクセシビリティ・互換性・配信物)。push と pull request のたびに GitHub Actions で全群を実行する([.github/workflows/test.yml](.github/workflows/test.yml))。直近の検査記録は [docs/QA_REPORT.md](docs/QA_REPORT.md)。
+不具合の報告や提案は [Issues](../../issues) へお願いします。手順は [CONTRIBUTING.md](CONTRIBUTING.md)、脆弱性の報告は [SECURITY.md](SECURITY.md) を見てください。版ごとの変更は [CHANGELOG.md](CHANGELOG.md) にまとめています。
 
 ## AI の使用について
 
-コードと試験の大半は、生成 AI(Anthropic の Claude)に書かせた。作者は、記録したい項目と採用する基準(SCA の Golden Cup・カッピング・フレーバーホイール)、商品データに入れる範囲、画面の採否を決め、実際の抽出で使って確かめた。
+コードと試験の大半は、生成 AI（Anthropic の Claude）に書かせた。作者は、記録したい項目、台帳に入れる範囲、画面の採否を決めた。
 
 ## ライセンス
 
-コードは MIT License([LICENSE](LICENSE))。商品データベースの商品名・価格は各社の公式ページ(`url` に記載)から取得した事実の記録で、取得日は `src/data/meta.json` にある。価格は変わるため、購入時は公式ページを確認すること。Tips の文章は出典の要旨を自分の言葉でまとめたもので、出典は各項目に付けている。
-
+コードは MIT License（[LICENSE](LICENSE)）。土台の CSS は [Astro Structural](third_party/astro-structural-LICENSE.txt)（MIT）、数字の書体 Archivo は [SIL Open Font License 1.1](third_party/Archivo-OFL.txt)。商品名は各社の商標で、各社との提携はない。

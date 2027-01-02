@@ -1,16 +1,31 @@
 {
-  "name": "BrewNote",
+  "name": "BrewNote 銘柄ノート",
   "short_name": "BrewNote",
-  "description": "コーヒー抽出の記録・分析ノート(SCA 基準)",
+  "description": "会社の豆・粉・ドリップバッグを飲んだ記録として残す銘柄ノート",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#E8EBE9",
-  "theme_color": "#2B4BA3",
+  "background_color": "#22303C",
+  "theme_color": "#22303C",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
