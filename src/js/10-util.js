@@ -17,9 +17,9 @@ const parseTime=t=>{if(t==null)return null;t=String(t).normalize('NFKC').trim();
 const nowLocal=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());};
 const toDate=ts=>new Date(ts);
 const WD=['日','月','火','水','木','金','土'];
-function fmtDate(ts){const d=toDate(ts);if(isNaN(d))return {a:'–',b:''};
-  const y=d.getFullYear()!==new Date().getFullYear()?String(d.getFullYear()).slice(2)+'/':'';
-  return {a:y+pad(d.getMonth()+1)+'/'+pad(d.getDate()),b:WD[d.getDay()]+' '+pad(d.getHours())+':'+pad(d.getMinutes())};}
+function fmtDate(ts){const d=toDate(ts);if(isNaN(d))return {a:'–',b:'',y:'',md:'–'};
+  const y=d.getFullYear()!==new Date().getFullYear()?String(d.getFullYear()):'',md=pad(d.getMonth()+1)+'/'+pad(d.getDate());
+  return {a:(y?y.slice(2)+'/':'')+md,y,md,b:WD[d.getDay()]+' '+pad(d.getHours())+':'+pad(d.getMinutes())};}
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 function countUp(el){
