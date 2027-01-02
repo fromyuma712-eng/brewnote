@@ -125,7 +125,7 @@ function render(keepScroll) {
   r(v);
   const titles = { log: 'ノート', note: '記録', new: '飲んだ', edit: '記録を直す', brands: '銘柄', prod: '銘柄', stats: '傾向', data: '保管' };
   document.title = titles[route.name] + '｜BrewNote';
-  if (!keepScroll) window.scrollTo(0, 0);
+  if (!keepScroll) { window.scrollTo(0, 0); document.body.scrollTop = 0; }
   v.classList.remove('rise'); void v.offsetWidth; v.classList.add('rise');
 }
 

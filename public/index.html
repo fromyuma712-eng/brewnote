@@ -105,6 +105,12 @@ body[data-view=new] .add,body[data-view=edit] .add{visibility:hidden}
   body[data-view=new] .nav,body[data-view=edit] .nav{display:none}
 }
 
+/* 携帯の Safari は、文書そのものが送られると下の道具帯の裏にも本文を描く。狭い画面では文書を固定し、中の body だけを送る */
+@media screen and (max-width:760px){
+  html{height:100%;overflow:hidden;background:var(--bg)}
+  body{height:100%;box-sizing:border-box;overflow-y:auto}
+}
+
 /* ---- 部品 ---- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border:1px solid var(--line-s);background:transparent;color:var(--ink);font-weight:600;font-size:16px;line-height:1.4;text-decoration:none;cursor:pointer}
 .btn:hover{background:var(--soft)}
@@ -473,7 +479,7 @@ function render(keepScroll) {
   r(v);
   const titles = { log: 'ノート', note: '記録', new: '飲んだ', edit: '記録を直す', brands: '銘柄', prod: '銘柄', stats: '傾向', data: '保管' };
   document.title = titles[route.name] + '｜BrewNote';
-  if (!keepScroll) window.scrollTo(0, 0);
+  if (!keepScroll) { window.scrollTo(0, 0); document.body.scrollTop = 0; }
   v.classList.remove('rise'); void v.offsetWidth; v.classList.add('rise');
 }
 
