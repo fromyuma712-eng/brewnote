@@ -86,7 +86,7 @@ function renderLogList(){
     const cs=cupScore(b.cup);if(cs&&cs.complete)badges.push(badgeHtml('SCA '+fmt(cs.score,2),'na'));
     const tags=(b.tags||[]).slice(0,4).map(tagChip).join('');
     return '<button type="button" class="row" style="--i:'+i+'" data-act="open-brew" data-id="'+esc(b.id)+'">'
-      +'<div class="d"><b>'+esc(d.a)+'</b>'+esc(d.b)+'</div>'
+      +'<div class="d">'+(d.y?'<i>'+d.y+'</i>':'')+'<b>'+esc(d.md)+'</b>'+esc(d.b)+'</div>'
       +'<div><div class="t">'+esc(bean?bean.name:'(豆未選択)')+'<small>'+esc(methodName(b.method))+'</small>'+(b.fav?'<span class="star" aria-label="お気に入り">★</span>':'')+'</div><div class="rc">'+esc(recipe)+'</div></div>'
       +'<div class="rt">'+(b.rating?b.rating:'–')+'<small>/ 9</small></div>'
       +((badges.length||tags)?'<div class="meta">'+badges.join('')+tags+'</div>':'')
